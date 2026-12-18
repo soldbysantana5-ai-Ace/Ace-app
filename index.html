@@ -235,9 +235,9 @@ body{background:radial-gradient(ellipse at 70% 40%,#101727,#030405 70%);font-fam
 #ace-panel #avatar-ring.speaking{box-shadow:0 0 44px #f7b74977}
 #ace-panel #avatar-ring img{border:3px solid #080b12}
 #ace-mouth-frame{position:absolute;inset:6px;pointer-events:none}
-#ace-mouth{position:absolute;left:47.1%;top:82.1%;width:17%;height:7%;border-radius:18% 22% 52% 56%;background:#151922;box-shadow:inset 0 -1px #343e4d;opacity:0;transform:translate(-50%,-50%) rotate(13deg)}
+#ace-mouth{position:absolute;left:49.9%;top:70.5%;width:12%;height:4%;border-radius:18% 22% 52% 56%;background:#151922;box-shadow:inset 0 -1px #343e4d;opacity:0;transform:translate(-50%,-50%)}
 #avatar-ring[data-talking] #ace-mouth{opacity:1;animation:ace-talk 400ms steps(1,end) infinite}
-@keyframes ace-talk{0%,100%{transform:translate(-50%,-50%) rotate(13deg) scaleY(.35)}25%{transform:translate(-50%,-50%) rotate(13deg) scaleY(1.15)}50%{transform:translate(-50%,-50%) rotate(13deg) scaleY(.56)}75%{transform:translate(-50%,-50%) rotate(13deg) scaleY(.9)}}
+@keyframes ace-talk{0%,100%{transform:translate(-50%,-50%) scaleY(.35)}25%{transform:translate(-50%,-50%) scaleY(1.15)}50%{transform:translate(-50%,-50%) scaleY(.56)}75%{transform:translate(-50%,-50%) scaleY(.9)}}
 @media(prefers-reduced-motion:reduce){#avatar-ring[data-talking] #ace-mouth{animation:none;opacity:0}}
 #ace-panel #status-text{grid-column:1/-1;text-align:center;color:#e5e9f0;font-size:15px;font-weight:500;letter-spacing:.015em;margin:3px 0}
 #ace-panel #speaker-btn{justify-self:end;background:var(--gold);border:0;color:#100e09;padding:11px 24px;font-size:16px}
@@ -266,6 +266,7 @@ dialog::backdrop{background:#000c}
 #settings-form>div:last-child button{flex:1}
 @media(max-height:650px){#ace-panel #stage{padding:8px;gap:5px}#ace-panel #avatar-ring{width:clamp(54px,13dvh,74px)}#ace-panel #status-text{font-size:13px}#ace-panel #speaker-btn{padding:8px 12px}}
 @media(max-width:360px){#ace-panel-title small{display:none}#ace-panel #stage{padding-inline:8px}#ace-panel #speaker-btn{padding-inline:12px}}
+#ace-panel #stage{grid-template-columns:1fr 1fr} #ace-panel #speaker-btn{min-height:44px} #status-text{overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -305,7 +306,7 @@ dialog::backdrop{background:#000c}
   </section>
   <button type="button" id="ace-reopen" aria-controls="ace-panel" hidden>Open Ace</button>
 
-  <aside id="wake-box" hidden><img src="./ace-portrait.svg" alt="Ace"><button type="button" id="wake-btn" aria-pressed="false">Enable Hey Ace</button><p id="wake-info" role="status">Mic off. Keep this tab visible. Your browser may process speech online.</p></aside>
+  <aside id="wake-box" hidden><img src="./ace-front.webp" alt="Ace"><button type="button" id="wake-btn" aria-pressed="false">Enable Hey Ace</button><p id="wake-info" role="status">Mic off. Keep this tab visible. Your browser may process speech online.</p></aside>
   <dialog id="settings">
     <form method="dialog" id="settings-form">
       <h2>Personal Ace settings</h2>
@@ -346,7 +347,7 @@ dialog::backdrop{background:#000c}
 <button id="connect">Connect Gmail</button><button id="deliver" disabled>Send via Gmail</button><button id="dismiss">Close</button>
 <p><a id="draft">Open in email app instead</a></p></dialog>
 <script src="./ace-voice-samples.js" defer></script>
-  <script src="./ace.js?v=mouth-1" defer></script>
+  <script src="./ace.js?v=front-voice-1" defer></script>
   <script src="./ace-panel.js?live=1" defer></script>
 </body>
 </html>

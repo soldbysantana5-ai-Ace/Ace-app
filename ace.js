@@ -5,7 +5,7 @@ const dialog = byId('settings'), goSettings = byId('settings-btn');
 const storefront = location.hostname === 'www.soldbysantana.com' || location.hostname === 'soldbysantana.com';
 const personalServer='https://ace-brain.onrender.com';
 const endpoint = storefront ? '/api/ace-storefront/' : 'https://ace-brain.onrender.com/api/ace-personal';
-const avatar = './ace-portrait.svg';
+const avatar = './ace-front.webp';
 byId('ace-img').src = byId('icon-apple').href = byId('icon-fav').href = avatar;
 goSettings.hidden = storefront;
 if (storefront) document.querySelector('h1').textContent = 'Ace · Sold by Santana';
@@ -188,6 +188,7 @@ let transcript = '', prefix='', lastEnded = 0, micReady=0;
 const pause=()=>read('localStorage','ace.pause')||'3000';
 const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
 const rec = Speech ? new Speech() : null;
+let finalWords='', speechInProgress=false, finishingTurn=false;
 function mouth(on) {
   byId('avatar-ring').toggleAttribute('data-talking', on);
 }
@@ -216,7 +217,7 @@ function schedule() {
 }
 function start() {
   if (!handsFree || active || state!=='idle' || document.hidden) return;
-  prefix=transcript; halted=false;
+  prefix=transcript; halted=false; finalWords=prefix; speechInProgress=false; finishingTurn=false;
   try { rec.lang=recognitionLanguage(); active=true; rec.start(); } catch { active=false; end('Couldn’t start the mic. Tap again or type.'); }
 }
 let wakeOnly=false;
@@ -240,8 +241,33 @@ function end(label='Live voice off') {
   if (request?.voice) request.controller.abort();
   display(request && !request.voice ? 'thinking' : 'idle',label);
 }
+function finishVoiceTurn(){
+  clearTimeout(timer);
+  const captured=transcript;
+  const confirmed=finalWords;
+  if(!handsFree || halted || !captured)return;
+  if(!confirmed || captured!==confirmed || pause()==='review'){
+    end('Check the words, then tap Send.');
+    input.value=captured;
+    input.focus();
+    return;
+  }
+  void send(confirmed,true);
+}
+function waitForPause(){
+  clearTimeout(timer);
+  if(!handsFree || halted || speechInProgress || !transcript || finishingTurn || wakeOnly)return;
+  timer=setTimeout(()=>{
+    if(!handsFree || halted || speechInProgress || !transcript)return;
+    if(!active)return finishVoiceTurn();
+    finishingTurn=true;
+    try { rec.stop(); } catch { end('Couldn’t finish listening. Tap Live again or type.'); }
+  },pause()==='review'?3000:Math.max(1000,Number(pause())||3000));
+}
 if (rec) {
   rec.lang='en-US'; rec.continuous=true; rec.interimResults=true;
+  rec.onspeechstart=()=>{speechInProgress=true;clearTimeout(timer);};
+  rec.onspeechend=()=>{speechInProgress=false;waitForPause();};
   rec.onstart=()=>{ if(handsFree && !halted && state==='idle') display('listening','Listening…'); else try { rec.abort(); } catch {} };
   rec.onresult=e=>{
     if (!handsFree || halted || state!=='listening') return;
@@ -257,26 +283,26 @@ if (rec) {
       if(rest){input.value=rest;end('Check the words, then tap Send.');return}
       add('Yeah, Enrique?','ace');speak('Yeah, Enrique?');return;
     }
-    transcript=(prefix+' '+Array.from(e.results).map(r=>r[0].transcript).join(' ')).trim();
-    clearTimeout(timer);
+    const results=Array.from(e.results);
+    transcript=(prefix+' '+results.map(r=>r[0].transcript).join(' ')).trim();
+    finalWords=(prefix+' '+results.filter(r=>r.isFinal).map(r=>r[0].transcript).join(' ')).trim();
     if (!transcript) return;
-    if (/^(?:ace[,. ]+)?(?:stop talking|be quiet|shut up)[.!?]*$/i.test(transcript)) return end();
-    byId('status-text').textContent=transcript.slice(-80);
-    timer=setTimeout(()=>{
-      if(!handsFree || halted || !transcript)return;
-      if(pause()==='review'){
-        input.value=transcript; end('Check the words, then tap Send.'); input.focus();return;
-      }
-      void send(transcript,true);
-    },pause()==='review'?3000:Number(pause()));
+    if (/^(?:ace[,. ]+)?(?:stop talking|be quiet|shut up)[.!?]*$/i.test(finalWords)) return end();
+    byId('status-text').textContent=transcript.slice(-100);
+    waitForPause();
   };
   rec.onerror=e=>{
     if(halted || !handsFree || ['aborted','no-speech'].includes(e.error)) return;
     end(e.error==='not-allowed' || e.error==='service-not-allowed' ? 'Mic access denied. Allow the mic or type below.' : 'Mic unavailable. You can still type below.');
   };
   rec.onend=()=>{
-    active=false; lastEnded=Date.now();
-    if (handsFree && !halted && transcript) { display('idle',transcript.slice(-80)); schedule(); return; }
+    active=false; speechInProgress=false; lastEnded=Date.now();
+    if (handsFree && !halted && transcript) {
+      if(finishingTurn)return finishVoiceTurn();
+      display('idle',transcript.slice(-100));
+      waitForPause();
+      return;
+    }
     if (state==='listening') display('idle','Waiting for speech…');
     schedule();
   };
@@ -544,23 +570,3 @@ if(!storefront && byId('compose')){
  };
 }
 
-if(!storefront && byId('stage')){
- const switcher=document.createElement('button');
- switcher.type='button';
- switcher.style.cssText='grid-column:1/-1;justify-self:center;background:#172843;color:#ffe2a0;border:1px solid #756442;border-radius:18px;padding:6px 15px;font:600 14px system-ui;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap';
- function refreshVoice(){
-   const name=preset(chosenVoice)?(chosenVoice==='ace-en'?'Guy · Neural':'Jorge · Neural'):chosenVoice?(synth?.getVoices().find(v=>v.voiceURI===chosenVoice)?.name||'Device voice'):'Phone default';
-   switcher.textContent='Voice · '+name+'  ›';
- }
- switcher.onclick=()=>{
-   goSettings.click();
-   const select=byId('voice');
-   if(!preset(chosenVoice)){
-     select.value=recognitionLanguage().startsWith('es')?'ace-es':'ace-en';
-     voiceDisclosure();
-   }
-   if(byId('voice-status'))byId('voice-status').textContent='Tap Hear this voice to compare. Check Use online speech and Save to use the Microsoft voice.';
-   select.scrollIntoView({block:'center'});
- };
- byId('stage').append(switcher);refreshVoice();dialog.addEventListener('close',refreshVoice);
-}
