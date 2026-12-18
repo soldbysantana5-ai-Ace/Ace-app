@@ -23,7 +23,7 @@ function showUsage() { const u=usage(); byId('usage').textContent='This month on
 let access = storefront ? '' : (read('sessionStorage','ace.access') || read('sessionStorage','aceAccessKey'));
 let chosenVoice = read('localStorage','ace.voice');
 const synth = window.speechSynthesis;
-const presets={ 'ace-en':{lang:'en-US',label:'Ace voice · English (male)'}, 'ace-es':{lang:'es-MX',label:'Ace voice · Español (masculina)'} };
+const presets={ 'ace-en':{lang:'en-US',label:'Guy · US English · Microsoft neural'}, 'ace-es':{lang:'es-MX',label:'Jorge · Español · Microsoft neural'} };
 const preset=v=>Object.hasOwn(presets,v)?presets[v]:null;
 let cloudEnabled=!storefront && read('localStorage','ace.voiceOnline')==='yes';
 let previewAudio, speakerContext, onlineJob, onlineSource;
@@ -95,7 +95,7 @@ byId('hear-voice').onclick=()=>{
   const v=synth.getVoices().find(v=>v.voiceURI===selection);
   if(selection && !v){status.textContent='This device voice was not found.';return;}
   const demo=new SpeechSynthesisUtterance(v?.lang?.startsWith('es')?'Qué tal, Santana. Soy Ace. Dime en qué estás trabajando.':'Hey Santana. Ace here. What are we working on?');
-  demo.lang=v?.lang || 'en-US'; if(v)demo.voice=v;
+  demo.rate=1.08; demo.lang=v?.lang || 'en-US'; if(v)demo.voice=v;
   demo.onerror=()=>{status.textContent='This device voice could not play.';};
   try{synth.speak(demo);}catch{status.textContent='This device voice could not play.';}
 };
@@ -173,8 +173,13 @@ if (rec) {
     schedule();
   };
 }
+function spokenText(text){
+  return text.replace(/\[([^\]]+)\]\(https?:\/\/[^)]+\)/g,'$1')
+    .replace(/https?:\/\/\S+/g,'').replace(/^\s*[-•]\s+/gm,'')
+    .replace(/[*#`]/g,'').replace(/([^.!?:\s])\s*\n+/g,'$1. ').replace(/\s+/g,' ').trim();
+}
 function splitSpeech(text){
-  const clean=text.replace(/https?:\/\/\S+/g,'').replace(/[*_#]/g,'').replace(/\s+/g,' ').trim();
+  const clean=spokenText(text).replace(/https?:\/\/\S+/g,'').replace(/[*_#]/g,'').replace(/\s+/g,' ').trim();
   const result=[];
   let remaining=clean;
   while(remaining && result.length<12){
@@ -191,11 +196,19 @@ async function speakOnline(text,selection) {
   const controller=new AbortController(); onlineJob=controller;
   display('speaking','Ace is speaking…');
   try{
-    for(const part of splitSpeech(text)){
+    const parts=splitSpeech(text);
+    async function prepare(part){
       if(controller.signal.aborted || !handsFree)return;
       const r=await fetch(personalServer+'/api/ace-personal-voice',{method:'POST',signal:controller.signal,headers:{Authorization:'Bearer '+access,'Content-Type':'application/json'},body:JSON.stringify({voice:selection,text:part,consent:true})});
       if(!r.ok || !r.headers.get('content-type')?.startsWith('audio/'))throw new Error('Voice unavailable');
-      const buffer=await speakerContext.decodeAudioData(await r.arrayBuffer());
+      return speakerContext.decodeAudioData(await r.arrayBuffer());
+    }
+    const queue=part=>prepare(part).catch(()=>null);
+    let pending=parts.length?queue(parts[0]):null;
+    for(let i=0;i<parts.length;i++){
+      const buffer=await pending;
+      if(!buffer)throw new Error('Audio unavailable');
+      if(i+1<parts.length)pending=queue(parts[i+1]);
       if(controller.signal.aborted || !handsFree)return;
       const source=speakerContext.createBufferSource();
       onlineSource=source;source.buffer=buffer;source.connect(speakerContext.destination);
@@ -209,8 +222,8 @@ async function speakOnline(text,selection) {
 function speak(text) {
   if(!storefront && preset(chosenVoice))return void speakOnline(text,chosenVoice);
   if (!handsFree || !synth || !window.SpeechSynthesisUtterance) return reset();
-  const utter=new SpeechSynthesisUtterance(text);
-  utter.rate=1.02;
+  const utter=new SpeechSynthesisUtterance(spokenText(text)||text);
+  utter.rate=storefront?1.02:1.08;
   const voice=synth.getVoices().find(v=>v.voiceURI===chosenVoice);
   if(chosenVoice && !voice){spoken=null;return end('That device voice is missing. Choose another in Settings.');}
   if(voice){utter.voice=voice;utter.lang=voice.lang;} else {utter.lang='en-US';}
@@ -385,4 +398,25 @@ if(!storefront && byId('compose')){
   }catch{status.textContent='Send not confirmed. Check Gmail Sent before trying again.'}
   finally{busy=false;controls.forEach(el=>el.disabled=false);draft.hidden=false}
  };
+}
+
+if(!storefront && byId('stage')){
+ const switcher=document.createElement('button');
+ switcher.type='button';
+ switcher.style.cssText='grid-column:1/-1;justify-self:center;background:#172843;color:#ffe2a0;border:1px solid #756442;border-radius:18px;padding:6px 15px;font:600 14px system-ui;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap';
+ function refreshVoice(){
+   const name=preset(chosenVoice)?(chosenVoice==='ace-en'?'Guy · Neural':'Jorge · Neural'):chosenVoice?(synth?.getVoices().find(v=>v.voiceURI===chosenVoice)?.name||'Device voice'):'Phone default';
+   switcher.textContent='Voice · '+name+'  ›';
+ }
+ switcher.onclick=()=>{
+   goSettings.click();
+   const select=byId('voice');
+   if(!preset(chosenVoice)){
+     select.value=recognitionLanguage().startsWith('es')?'ace-es':'ace-en';
+     voiceDisclosure();
+   }
+   if(byId('voice-status'))byId('voice-status').textContent='Tap Hear this voice to compare. Check Use online speech and Save to use the Microsoft voice.';
+   select.scrollIntoView({block:'center'});
+ };
+ byId('stage').append(switcher);refreshVoice();dialog.addEventListener('close',refreshVoice);
 }
