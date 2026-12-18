@@ -314,6 +314,35 @@ dialog::backdrop{background:#000c}
 #stage #avatar-ring[data-talking]{animation:ace-speech-body 2.5s ease-in-out infinite;transform-origin:50% 72%}
 @keyframes ace-speech-body{0%,100%{transform:translateY(0) rotate(0)}27%{transform:translateY(-1.5px) rotate(-.7deg)}54%{transform:translateY(-.4px) rotate(.4deg)}77%{transform:translateY(-1.2px) rotate(-.35deg)}}
 @media(prefers-reduced-motion:reduce){#stage #avatar-ring[data-talking]{animation:none}}
+
+/* Live is a full voice stage; typing keeps the conversation in view. */
+:where(main,#ace-panel):not(:has(#speaker-btn[data-voice-only=true])) #stage #avatar-ring,
+#ace-panel:not(:has(#speaker-btn[data-voice-only=true])) #stage #avatar-ring{
+  --ace-width:min(69%,clamp(82px,17dvh,146px));
+}
+#form #speaker-btn{appearance:none;flex:none;min-width:54px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:6px;margin:0;padding:6px 10px;border:1px solid #786137;border-radius:16px;background:var(--gold);color:#13100a;font:700 14px system-ui;cursor:pointer}
+#form #speaker-btn[aria-pressed=true]{border-color:#86e9ff;background:linear-gradient(155deg,#d2f8ff 0%,#5cddff 57%,#26a5ee 100%);color:#061a2a;box-shadow:0 0 15px #4bdfff66,inset 0 0 0 1px #e0fcff80}
+#form #speaker-btn:focus-visible{outline:2px solid #bbf3ff;outline-offset:2px}
+#stage #avatar-ring.listening img{filter:drop-shadow(0 0 9px #52dfff70)}
+#chat{scrollbar-width:thin}
+@media(max-width:550px){#form #speaker-btn{padding-inline:8px}#form #send-btn{padding-inline:13px}}
+@media(max-height:490px){:where(main,#ace-panel):not(:has(#speaker-btn[data-voice-only=true])) #stage #avatar-ring,#ace-panel:not(:has(#speaker-btn[data-voice-only=true])) #stage #avatar-ring{--ace-width:min(55%,19dvh)}}
+:where(main,#ace-panel):has(#speaker-btn[data-voice-only=true]) #chat,
+:where(main,#ace-panel):has(#speaker-btn[data-voice-only=true]) #input,
+:where(main,#ace-panel):has(#speaker-btn[data-voice-only=true]) #send-btn,
+:where(main,#ace-panel):has(#speaker-btn[data-voice-only=true]) > header{display:none}
+:where(main,#ace-panel):has(#speaker-btn[data-voice-only=true]) #status-text,
+#form #speaker-btn[data-voice-only=true] :is(#live-label,#ace-live-label){
+  position:absolute;inline-size:1px;block-size:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;
+}
+:where(main,#ace-panel):has(#speaker-btn[data-voice-only=true]) #stage{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:minmax(0,1fr);place-items:center;align-content:center;padding:5px 10px;overflow:hidden}
+:where(main,#ace-panel):has(#speaker-btn[data-voice-only=true]) #stage #avatar-ring,
+#ace-panel:has(#speaker-btn[data-voice-only=true]) #stage #avatar-ring{--ace-width:min(94%,calc(79dvh * var(--ace-ratio)),495px)}
+:where(main,#ace-panel):has(#speaker-btn[data-voice-only=true]) #form,
+#ace-panel:has(#speaker-btn[data-voice-only=true]) #form{
+  flex:0 0 auto;justify-content:flex-start;align-items:center;background:transparent;border-color:transparent;padding:4px;
+}
+#form #speaker-btn[data-voice-only=true]{min-width:52px;width:52px}
 </style>
 </head>
 <body>
@@ -335,17 +364,18 @@ dialog::backdrop{background:#000c}
     </div>
     <span id="mode-badge">Standby</span>
     <div id="status-text" role="status">Ready when you are</div>
-    <button type="button" id="speaker-btn" aria-pressed="false">
-      <span class="ace-live-bars" aria-hidden="true"><i></i><i></i><i></i></span>
-      <span id="ace-live-label">Live</span>
-    </button>
+
   </div>
 
   <div id="chat" role="log" aria-live="polite">
     <div class="msg ace">What’s up, Enrique?</div>
   </div>
 
-  <form id="form"><button hidden id="mail-open" type="button" aria-label="Compose email">✉</button>
+  <form id="form">
+    <button type="button" id="speaker-btn" aria-pressed="false" aria-label="Start Live" title="Start Live">
+      <span class="ace-live-bars" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span id="ace-live-label">Live</span>
+    </button>
     <input type="text" id="input" aria-label="Your message" maxlength="2000" placeholder="Ask Ace…" autocomplete="off">
     <button type="submit" id="send-btn">Send</button>
   </form>
@@ -357,6 +387,7 @@ dialog::backdrop{background:#000c}
   <dialog id="settings">
     <form method="dialog" id="settings-form">
       <h2>Personal Ace settings</h2>
+      <button hidden id="mail-open" type="button"><span aria-hidden="true">✉</span> Compose email</button>
       <p id="login-info" role="status"></p>
       <details id="ace-signin-options">
         <summary>Sign-in options <small>Use this to sign in on a new device</small></summary>
@@ -394,7 +425,7 @@ dialog::backdrop{background:#000c}
 <button id="connect">Connect Gmail</button><button id="deliver" disabled>Send via Gmail</button><button id="dismiss">Close</button>
 <p><a id="draft">Open in email app instead</a></p></dialog>
 <script src="./ace-voice-samples.js" defer></script>
-  <script src="./ace.js?v=feather-voice-1" defer></script>
+  <script src="./ace.js?v=ice-live-1" defer></script>
   <script src="./ace-panel.js?live=1" defer></script>
 </body>
 </html>

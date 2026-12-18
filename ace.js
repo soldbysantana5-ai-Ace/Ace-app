@@ -193,7 +193,15 @@ let finalWords='', speechInProgress=false, finishingTurn=false, voiceGuard, fini
 function mouth(on) {
   byId('avatar-ring').toggleAttribute('data-talking', on);
 }
+let showingVoiceStage=false;
 function display(next,label) {
+  const voiceOnly=handsFree && !reviewReady;
+  const revealChat=showingVoiceStage && !voiceOnly;
+  showingVoiceStage=voiceOnly;
+  mic.setAttribute('data-voice-only',String(voiceOnly));
+  mic.setAttribute('aria-label',handsFree?'Stop Live':'Start Live');
+  mic.title=handsFree?'Stop Live':'Start Live';
+  byId('status-text').setAttribute('aria-live',voiceOnly?'off':'polite');
   if(next!=='speaking')mouth(false);
   state=next;
   byId('avatar-ring').className=next;
@@ -203,6 +211,7 @@ function display(next,label) {
   if (liveLabel) liveLabel.textContent=handsFree ? 'Stop Live' : 'Live';
   else mic.textContent=handsFree ? 'Stop Live' : 'Live';
   mic.setAttribute('aria-pressed',String(handsFree));
+  if(revealChat)chat.scrollTop=chat.scrollHeight;
 }
 function add(text,role) {
   const div=document.createElement('div');
@@ -548,7 +557,7 @@ if(!storefront && byId('compose')){
  box.oncancel=e=>{if(busy)e.preventDefault()};
  byId('dismiss').onclick=()=>{if(!busy)box.close()};
  byId('mail-open').hidden=false;
- byId('mail-open').onclick=()=>openMail();
+ byId('mail-open').onclick=()=>{if(dialog.open)dialog.close();openMail();};
  openMail=(address='',message='')=>{
   end('Live paused for email');clearAuth();to.value=address;subject.value='';body.value=message;
   id.value=read('localStorage','ace.googleClient');byId('setup').open=!id.value;
