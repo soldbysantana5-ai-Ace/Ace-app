@@ -230,7 +230,7 @@ body{background:radial-gradient(ellipse at 70% 40%,#101727,#030405 70%);font-fam
 #ace-panel-tools button,#ace-panel #ace-drag{background:transparent;border:0;color:#d2d6de;font-size:20px}
 #ace-panel-tools #settings-btn{font-size:13px;font-weight:500;color:#f4d699}
 #ace-panel #stage{display:grid;grid-template-columns:1fr 1fr;gap:12px 8px;padding:20px 14px;background:radial-gradient(ellipse at 50% 35%,#192844 0,#0d1421 35%,transparent 72%),linear-gradient(#080a0e,#06080c);border:0}
-#ace-panel #avatar-ring{grid-column:1/-1;grid-row:1;justify-self:center;width:clamp(100px,18dvh,152px);height:auto;aspect-ratio:1;border:0;padding:3px;background:var(--gold);position:relative;box-shadow:0 0 0 6px #080c14,0 0 0 7px #ecbf633b,0 0 55px #6183ce35}
+#ace-panel #avatar-ring{grid-column:1/-1;grid-row:1;justify-self:center;width:clamp(120px,26dvh,198px);height:auto;aspect-ratio:1;border:0;padding:3px;background:var(--gold);position:relative;box-shadow:0 0 0 6px #080c14,0 0 0 7px #ecbf633b,0 0 55px #6183ce35}
 #ace-panel #avatar-ring.listening{background:#6eeac4;box-shadow:0 0 32px #22c58e66}
 #ace-panel #avatar-ring.speaking{box-shadow:0 0 44px #f7b74977}
 #ace-panel #avatar-ring img{border:3px solid #080b12}
@@ -264,7 +264,8 @@ dialog::backdrop{background:#000c}
 #settings-form button[type=button],#settings-form button[value=cancel]{background:#202835;color:#ead6ad}
 #settings-form>div:last-child{position:sticky;bottom:0;background:#0d1119;display:flex;gap:10px;padding:10px 0}
 #settings-form>div:last-child button{flex:1}
-@media(max-height:650px){#ace-panel #stage{padding:8px;gap:5px}#ace-panel #avatar-ring{width:clamp(54px,15dvh,98px)}#ace-panel #status-text{font-size:13px}#ace-panel #speaker-btn{padding:8px 12px}}
+@media(max-height:650px){#ace-panel #stage{padding:8px;gap:5px}#ace-panel #avatar-ring{width:clamp(120px,26dvh,198px)}#ace-panel #status-text{font-size:13px}#ace-panel #speaker-btn{padding:8px 12px}}
+@media(max-height:540px){#ace-panel #avatar-ring{width:clamp(88px,24dvh,128px)}}
 @media(max-width:360px){#ace-panel-title small{display:none}#ace-panel #stage{padding-inline:8px}#ace-panel #speaker-btn{padding-inline:12px}}
 #ace-panel #stage{grid-template-columns:1fr 1fr} #ace-panel #speaker-btn{min-height:44px;grid-column:1/-1;justify-self:center} #status-text{overflow-wrap:anywhere}
 </style>
