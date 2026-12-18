@@ -49,6 +49,7 @@ synth?.addEventListener?.('voiceschanged',()=>voices());
 byId('voice').addEventListener('change',()=>{stopPreview();synth?.cancel();if(byId('voice-status'))byId('voice-status').textContent='';voiceDisclosure();});
 goSettings.onclick = () => {
   if (storefront) return; end();
+  if(byId('keep-context'))byId('keep-context').checked=rememberChat;
   if(byId('pause'))byId('pause').value=pause(); byId('memory').value=notes; byId('access').value=access;
   byId('tasks').value=tasks; byId('safeguards').value=safeguards;
   if(byId('cloud-consent'))byId('cloud-consent').checked=cloudEnabled;
@@ -67,6 +68,14 @@ byId('settings-form').addEventListener('submit', event => {
   tasks = byId('tasks').value.trim().slice(0,1500);
   safeguards = byId('safeguards').value.trim().slice(0,1000);
   access = byId('access').value.trim();
+  if(!storefront && byId('keep-context')){
+    const wasEnabled=rememberChat;
+    rememberChat=!!access && byId('keep-context').checked;
+    save('localStorage','ace.resume',rememberChat?'yes':'');
+    if(!rememberChat)save('localStorage','ace.recent','');
+    else if(!wasEnabled)persistChat();
+    else if(!history.length)resumeChat();
+  }
   chosenVoice=pick;
   cloudEnabled=Boolean(preset(pick) && byId('cloud-consent')?.checked);
   save('localStorage','ace.voiceOnline',cloudEnabled?'yes':'');
@@ -101,8 +110,29 @@ byId('hear-voice').onclick=()=>{
 };
 dialog.addEventListener('close',()=>{stopPreview();synth?.cancel();});
 let history = [], handsFree = false, state = 'idle', active = false, halted = false, timer, restart, spoken, request;
-let transcript = '', prefix='', lastEnded = 0;
-const pause=()=>read('localStorage','ace.pause')||'2800';
+let rememberChat=!storefront && read('localStorage','ace.resume')==='yes';
+function persistChat(){
+  if(!rememberChat || !access || read('localStorage','ace.resume')!=='yes')return;
+  const data=JSON.stringify(history.slice(-10));
+  save('localStorage','ace.recent',data);
+  if(read('localStorage','ace.recent')!==data)add('Chat could not be saved in this browser.','ace');
+}
+function resumeChat(){
+  if(!rememberChat || !access)return;
+  try{
+    const saved=JSON.parse(read('localStorage','ace.recent')||'[]');
+    if(Array.isArray(saved)&&saved.length<=10&&saved.every(m=>m&&['user','assistant'].includes(m.role)&&typeof m.content==='string'&&m.content.length<=2500))history=saved;
+  }catch{}
+}
+resumeChat();
+if(!storefront && byId('clear-context'))byId('clear-context').onclick=()=>{
+  if(request){byId('voice-status').textContent='Wait for the reply before clearing.';return}
+  if(!confirm('Clear this chat and its saved context? Your notes will stay.'))return;
+  history=[];save('localStorage','ace.recent','');chat.replaceChildren();
+  byId('voice-status').textContent=read('localStorage','ace.recent')?'Could not erase browser storage.':'Recent chat cleared.';
+};
+let transcript = '', prefix='', lastEnded = 0, micReady=0;
+const pause=()=>read('localStorage','ace.pause')||'3000';
 const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
 const rec = Speech ? new Speech() : null;
 function display(next,label) {
@@ -125,7 +155,7 @@ function add(text,role) {
 }
 function schedule() {
   clearTimeout(restart);
-  if (handsFree && !active && state === 'idle' && !document.hidden) restart=setTimeout(start,Math.max(0,300-(Date.now()-lastEnded)));
+  if (handsFree && !active && state === 'idle' && !document.hidden) restart=setTimeout(start,Math.max(0,micReady-Date.now(),300-(Date.now()-lastEnded)));
 }
 function start() {
   if (!handsFree || active || state!=='idle' || document.hidden) return;
@@ -160,7 +190,7 @@ if (rec) {
         input.value=transcript; end('Check the words, then tap Send.'); input.focus();return;
       }
       void send(transcript,true);
-    },pause()==='review'?2800:Number(pause()));
+    },pause()==='review'?3000:Number(pause()));
   };
   rec.onerror=e=>{
     if(halted || !handsFree || ['aborted','no-speech'].includes(e.error)) return;
@@ -234,8 +264,20 @@ function speak(text) {
   try { synth.speak(utter); } catch { done(); }
 }
 function reset(label) {
+  if(state==='speaking')micReady=Date.now()+450;
   display('idle',label || (handsFree ? 'Getting the mic ready…' : 'Type or tap Live'));
   schedule();
+}
+function calendarDraft(q,now=new Date()){
+  const m=q.match(/^remind me (today|tomorrow) at (\d{1,2})(?::([0-5]\d))?\s*([ap])\.?m\.? to (.+)$/i);
+  let url='https://calendar.google.com/calendar/render?action=TEMPLATE&text=';
+  if(!m||+m[2]<1||+m[2]>12)return ['Choose the time and notification, then save in Calendar.', 'Review reminder',url+encodeURIComponent(q)];
+  const d=new Date(now),hour=+m[2]%12+(m[4].toLowerCase()==='p'?12:0);
+  if(m[1].toLowerCase()==='tomorrow')d.setDate(d.getDate()+1);
+  d.setHours(hour,Number(m[3]||0),0,0);
+  if(d<=now||d.getHours()!==hour)return ['That time has passed or is unavailable. Pick a time in Calendar.','Review reminder',url+encodeURIComponent(q)];
+  const stamp=t=>t.toISOString().replace(/[-:]/g,'').split('.')[0]+'Z';
+  return ['Review '+d.toLocaleString()+', choose a notification and save in Calendar.','Review reminder',url+encodeURIComponent(m[5])+'&dates='+stamp(d)+'/'+stamp(new Date(+d+900000))];
 }
 function personalAction(raw) {
   const cmd=raw.trim().replace(/^(?:hey\s+)?ace[, ]+/i,'').replace(/^please\s+/i,'');
@@ -258,7 +300,7 @@ function personalAction(raw) {
   const music=q.match(/^(?:play|search for) (.+) on (spotify|youtube)$/i);
   if(music) return ['Tap to choose a result and start playback.',music[2],(/spotify/i.test(music[2])?'https://open.spotify.com/search/':'https://www.youtube.com/results?search_query=')+encodeURIComponent(music[1])];
   if(/^(?:open|show|view|check) (?:my )?(?:google )?calendar$/i.test(q)) return ['Tap to view your calendar. I can’t read your events here.','Google Calendar','https://calendar.google.com/'];
-  if(/^(?:remind me|set a reminder)\b/i.test(q)) return ['No reminder set yet. Choose a time and save in Calendar.','Create calendar event','https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(q)];
+  if(/^(?:remind me|set a reminder)\b/i.test(q)) return calendarDraft(q);
   if(/^set (?:an? )?alarm\b/i.test(q)) return ['No alarm set. Open Clock on your phone to set it.'];
   const phone=q.match(/^(call|text) (\+?[\d ()-]{7,22})(?: (.+))?$/i);
   if(phone){
@@ -310,6 +352,7 @@ async function send(raw,voice=false) {
     if (typeof data.reply!=='string' || !data.reply.trim()) throw new Error('empty');
     if (!storefront) { const u=usage(); u.replies++; if(Number.isSafeInteger(data.usage?.total_tokens) && data.usage.total_tokens>=0) u.tokens+=data.usage.total_tokens; save('localStorage','ace.usage',JSON.stringify(u)); }
     history=[...messages,{role:'assistant',content:data.reply}].slice(-10);
+    persistChat();
     loader.textContent=data.reply;
     request=null; speak(data.reply);
   } catch(error) {
