@@ -21,6 +21,29 @@ function usage() {
 }
 function showUsage() { const u=usage(); byId('usage').textContent='This month on this device: '+u.replies+' replies, '+u.tokens+' text tokens reported by the server. Not cellular usage or a bill.'; }
 let access = storefront ? '' : (read('sessionStorage','ace.access') || read('sessionStorage','aceAccessKey'));
+const deviceKey='ace.device.v1';
+function activeToken(s){
+  const m=/^ace1\.(\d{13})\.[a-f0-9]{32}\.[\w-]{43}$/.exec(s);
+  return !!m && +m[1]>Date.now();
+}
+if(!storefront){
+ const stored=read('localStorage',deviceKey);
+ if(activeToken(stored))access=stored;
+ else if(stored)save('localStorage',deviceKey,'');
+ if(access.startsWith('ace1.')&&!activeToken(access))access='';
+}
+function forgetAccess(){
+ access='';
+ save('localStorage',deviceKey,'');
+ for(const k of ['ace.access','aceAccessKey'])save('sessionStorage',k,'');
+}
+async function rememberDevice(code){
+ const r=await fetch(personalServer+'/api/ace-personal/device',{method:'POST',headers:{Authorization:'Bearer '+code},cache:'no-store',signal:AbortSignal.timeout(60000)});
+ if(!r.ok)throw Error(r.status===401?'Check your personal access code.':'Unable to remember this device. Try again.');
+ const {token}=await r.json();
+ if(!activeToken(token))throw Error('Invalid session. Try again.');
+ return token;
+}
 let chosenVoice = read('localStorage','ace.voice');
 const synth = window.speechSynthesis;
 const presets={ 'ace-en':{lang:'en-US',label:'Guy · US English · Microsoft neural'}, 'ace-es':{lang:'es-MX',label:'Jorge · Español · Microsoft neural'} };
@@ -50,12 +73,21 @@ byId('voice').addEventListener('change',()=>{stopPreview();synth?.cancel();if(by
 goSettings.onclick = () => {
   if (storefront) return; end();
   if(byId('keep-context'))byId('keep-context').checked=rememberChat;
-  if(byId('pause'))byId('pause').value=pause(); byId('memory').value=notes; byId('access').value=access;
+  if(byId('pause'))byId('pause').value=pause(); byId('memory').value=notes; byId('access').value='';
+  if(byId('trust')){
+    byId('trust').checked=activeToken(read('localStorage',deviceKey))||read('localStorage','ace.tabOnly')!=='yes';
+    byId('login-info').textContent=activeToken(read('localStorage',deviceKey))?'Remembered until '+new Date(+access.split('.')[1]).toLocaleDateString():access?'Signed in for this tab.':'Enter your code once to sign in.';
+    byId('access').placeholder=access?'Leave blank to keep current access':'Personal access code';
+    byId('forget').hidden=!access;
+  }
   byId('tasks').value=tasks; byId('safeguards').value=safeguards;
   if(byId('cloud-consent'))byId('cloud-consent').checked=cloudEnabled;
   if(byId('voice-status'))byId('voice-status').textContent=''; showUsage(); voices(true); dialog.showModal();
 };
-byId('settings-form').addEventListener('submit', event => {
+if(!storefront && byId('forget'))byId('forget').onclick=()=>{
+ forgetAccess();byId('access').value='';history=[];chat.replaceChildren();dialog.close();end('Signed out. Open Settings to sign in.');
+};
+byId('settings-form').addEventListener('submit', async event => {
   if (event.submitter?.value !== 'save') return;
   const pick=byId('voice').value;
   if(preset(pick) && !byId('cloud-consent')?.checked){
@@ -63,11 +95,32 @@ byId('settings-form').addEventListener('submit', event => {
     byId('voice-status').textContent='For live Ace voice, check “Use online speech,” or choose a device voice.';
     return;
   }
+  const trust=byId('trust');
+  const entry=byId('access').value.trim();
+  let nextAccess=entry||access;
+  if(trust&&!storefront){
+    event.preventDefault();
+    if(trust.checked && nextAccess && !activeToken(nextAccess)){
+      const controls=Array.from(event.target.elements);
+      const cancel=e=>e.preventDefault();
+      dialog.addEventListener('cancel',cancel);
+      controls.forEach(el=>el.disabled=true);
+      byId('login-info').textContent='Signing in…';
+      try{nextAccess=await rememberDevice(nextAccess)}
+      catch(err){byId('login-info').textContent=err.message;byId('login-info').scrollIntoView({block:'center'});return}
+      finally{controls.forEach(el=>el.disabled=false);dialog.removeEventListener('cancel',cancel)}
+    }
+    save('localStorage','ace.tabOnly',trust.checked?'':'yes');
+    const stored=trust.checked?nextAccess:'';
+    save('localStorage',deviceKey,stored);
+    if(read('localStorage',deviceKey)!==stored){byId('login-info').textContent='Check browser storage permissions.';return}
+    dialog.close();
+  }
   if(byId('pause'))save('localStorage','ace.pause',byId('pause').value);
   notes = byId('memory').value.trim().slice(0,3000);
   tasks = byId('tasks').value.trim().slice(0,1500);
   safeguards = byId('safeguards').value.trim().slice(0,1000);
-  access = byId('access').value.trim();
+  access=nextAccess;byId('access').value='';
   if(!storefront && byId('keep-context')){
     const wasEnabled=rememberChat;
     rememberChat=!!access && byId('keep-context').checked;
@@ -80,7 +133,7 @@ byId('settings-form').addEventListener('submit', event => {
   cloudEnabled=Boolean(preset(pick) && byId('cloud-consent')?.checked);
   save('localStorage','ace.voiceOnline',cloudEnabled?'yes':'');
   save('localStorage','ace.memory',notes);
-  save('sessionStorage','ace.access',access);
+  save('sessionStorage','ace.access',trust?.checked?'':access);
   save('sessionStorage','aceAccessKey','');
   save('localStorage','ace.tasks',tasks);
   save('localStorage','ace.safeguards',safeguards);
@@ -251,6 +304,7 @@ async function speakOnline(text,selection) {
     async function prepare(part){
       if(controller.signal.aborted || !handsFree)return;
       const r=await fetch(personalServer+'/api/ace-personal-voice',{method:'POST',signal:controller.signal,headers:{Authorization:'Bearer '+access,'Content-Type':'application/json'},body:JSON.stringify({voice:selection,text:part,consent:true})});
+      if(r.status===401)forgetAccess();
       if(!r.ok || !r.headers.get('content-type')?.startsWith('audio/'))throw new Error('Voice unavailable');
       return speakerContext.decodeAudioData(await r.arrayBuffer());
     }
@@ -380,7 +434,7 @@ async function send(raw,voice=false) {
     request=null;
     if (controller.signal.aborted && voice && !handsFree) { loader.remove(); return; }
     loader.textContent=error.message==='401' ? 'Open Settings and check your Ace access code.' : 'Ace couldn’t reply. Try again in a moment.';
-    if (error.message==='401') end('Check the access code in Settings');
+    if (error.message==='401'){if(!storefront)forgetAccess();end('Check the access code in Settings');}
     else reset();
   } finally { clearTimeout(timeout); if(request===job) request=null; }
 }
