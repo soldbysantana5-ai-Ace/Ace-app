@@ -107,8 +107,10 @@ function display(next,label) {
   state=next;
   byId('avatar-ring').className=next;
   byId('status-text').textContent=label;
-  byId('mode-badge').textContent=handsFree ? 'Speakerphone ON' : 'Standby';
-  mic.textContent=handsFree ? 'End Speakerphone' : 'Start Speakerphone';
+  byId('mode-badge').textContent=handsFree ? 'Live' : 'Standby';
+  const liveLabel=byId('ace-live-label');
+  if (liveLabel) liveLabel.textContent=handsFree ? 'Stop Live' : 'Live';
+  else mic.textContent=handsFree ? 'Stop Live' : 'Live';
   mic.setAttribute('aria-pressed',String(handsFree));
 }
 function add(text,role) {
@@ -128,7 +130,7 @@ function start() {
   transcript=''; halted=false;
   try { rec.lang=recognitionLanguage(); active=true; rec.start(); } catch { active=false; end('Couldn’t start the mic. Tap again or type.'); }
 }
-function end(label='Speakerphone off') {
+function end(label='Live voice off') {
   handsFree=false; halted=true;
   clearTimeout(timer); clearTimeout(restart);
   transcript='';
@@ -209,7 +211,7 @@ function speak(text) {
   try { synth.speak(utter); } catch { done(); }
 }
 function reset(label) {
-  display('idle',label || (handsFree ? 'Getting the mic ready…' : 'Type or start Speakerphone'));
+  display('idle',label || (handsFree ? 'Getting the mic ready…' : 'Type or tap Live'));
   schedule();
 }
 async function send(raw,voice=false) {
@@ -245,13 +247,13 @@ async function send(raw,voice=false) {
 mic.addEventListener('click',()=>{
   if (handsFree) return end();
   const fixed=!storefront && preset(chosenVoice);
-  if (!rec || (!fixed && !synth)) return display('idle','Speakerphone isn’t supported here. You can still type.');
+  if (!rec || (!fixed && !synth)) return display('idle','Live voice isn’t supported here. You can still type.');
   if(fixed && !cloudEnabled)return display('idle','Choose online speech in Settings first.');
   if(fixed){
     try{
       const Context=window.AudioContext || window.webkitAudioContext;
       speakerContext ||= new Context();
-      void speakerContext.resume().catch(()=>{if(handsFree)end('Audio is blocked. Tap Speakerphone again or type.');});
+      void speakerContext.resume().catch(()=>{if(handsFree)end('Audio is blocked. Tap Live again or type.');});
     }catch{return display('idle','Audio is blocked. You can still type.');}
   }
   if (!storefront && !access) return display('idle','Open Settings and enter your access code first.');
@@ -261,3 +263,5 @@ mic.addEventListener('click',()=>{
 form.addEventListener('submit',e=>{e.preventDefault(); void send(input.value);});
 document.addEventListener('visibilitychange',()=>{ if(document.hidden && handsFree) end(); });
 window.addEventListener('pagehide',()=>end());
+
+document.addEventListener('ace-panel-hide',()=>{ stopPreview(); end('Live voice off'); });
