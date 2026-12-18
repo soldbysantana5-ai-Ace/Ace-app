@@ -188,7 +188,11 @@ let transcript = '', prefix='', lastEnded = 0, micReady=0;
 const pause=()=>read('localStorage','ace.pause')||'3000';
 const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
 const rec = Speech ? new Speech() : null;
+function mouth(on) {
+  byId('avatar-ring').toggleAttribute('data-talking', on);
+}
 function display(next,label) {
+  if(next!=='speaking')mouth(false);
   state=next;
   byId('avatar-ring').className=next;
   byId('status-text').textContent=label;
@@ -317,8 +321,8 @@ async function speakOnline(text,selection) {
       if(controller.signal.aborted || !handsFree)return;
       const source=speakerContext.createBufferSource();
       onlineSource=source;source.buffer=buffer;source.connect(speakerContext.destination);
-      try {await new Promise((resolve,reject)=>{source.onended=resolve;try{source.start();}catch(error){reject(error);}});}
-      finally{if(onlineSource===source)onlineSource=null;source.disconnect();}
+      try {await new Promise((resolve,reject)=>{source.onended=resolve;try{source.start();mouth(speakerContext.state==='running');}catch(error){reject(error);}});}
+      finally{if(onlineSource===source){onlineSource=null;mouth(false);}source.disconnect();}
     }
     if(onlineJob===controller)reset();
   }catch{if(onlineJob===controller)end('Ace voice is unavailable. You can still read or type.');}
@@ -335,6 +339,7 @@ function speak(text) {
   spoken=utter;
   display('speaking','Ace is speaking…');
   const done=()=>{ if (spoken!==utter) return; spoken=null; reset(); };
+  utter.onstart=()=>{if(spoken===utter)mouth(true);};
   utter.onend=utter.onerror=done;
   try { synth.speak(utter); } catch { done(); }
 }
