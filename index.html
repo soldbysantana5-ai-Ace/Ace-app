@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
-  <title>Ace · Speakerphone Mode</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ace · Personal AI</title>
   <link rel="apple-touch-icon" id="icon-apple">
   <link rel="icon" id="icon-fav">
   <style>
@@ -144,30 +144,93 @@
       font-weight: 700;
       cursor: pointer;
     }
+    #ace-panel {
+      position: fixed;
+      left: var(--panel-x, max(12px, calc(100vw - 612px)));
+      top: var(--panel-y, max(12px, calc(100dvh - var(--panel-height) - 12px)));
+      --panel-height: min(720px, 80dvh);
+      width: min(600px, calc(100vw - 24px));
+      height: var(--panel-height);
+      max-height: calc(var(--viewport-height, 100dvh) - 20px);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: #0b132b;
+      border: 1px solid #486083;
+      border-radius: 18px;
+      box-shadow: 0 18px 72px #0007;
+    }
+    #ace-panel header { padding: 5px 9px; min-height: 54px; gap: 4px; }
+    #ace-panel header h1 { font-size: clamp(13px, 3.5vw, 17px); white-space: nowrap; }
+    #ace-panel-tools { display: flex; align-items: center; gap: 2px; }
+    #ace-panel-tools button, #ace-drag {
+      min-width: 40px; min-height: 44px; padding: 4px;
+      background: transparent; color: #f8e0a5; border: 1px solid transparent;
+      border-radius: 8px; font-size: 17px; cursor: pointer;
+    }
+    #ace-panel-tools #settings-btn { font-size: 12px; }
+    #ace-drag { touch-action: none; cursor: grab; }
+    #ace-drag:active { cursor: grabbing; }
+    #ace-panel-tools button:hover, #ace-drag:hover { border-color: #a8883a; }
+    #ace-panel button:focus-visible, #ace-reopen:focus-visible { outline: 2px solid #f8e0a5; outline-offset: -3px; }
+    #ace-panel-title { margin-right: auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+    #ace-panel #stage { position: relative; padding: 10px 10px 8px; flex-shrink: 0; }
+    #ace-panel #mode-badge { position: absolute; top: 7px; right: 7px; }
+    #ace-panel #chat { min-height: 0; }
+    #ace-panel #form { flex-shrink: 0; }
+    #speaker-btn { min-height: 44px; display: inline-flex; align-items: center; gap: 8px; }
+    #speaker-btn[aria-pressed="true"] { border-color: #22c55e; background: #18573a; }
+    .ace-live-bars { display: flex; align-items: center; gap: 3px; }
+    .ace-live-bars i { display: block; width: 3px; height: 9px; border-radius: 2px; background: currentColor; }
+    .ace-live-bars i:nth-child(2) { height: 15px; }
+    .ace-live-bars i:nth-child(3) { height: 11px; }
+    #ace-reopen {
+      position: fixed; right: max(12px, env(safe-area-inset-right)); bottom: max(12px, env(safe-area-inset-bottom));
+      padding: 10px 15px; min-height: 44px; border: 1px solid #d4af37; border-radius: 22px;
+      background: #1c2541; color: #f8e0a5; font: inherit; font-weight: 700; cursor: pointer;
+    }
+    @media (max-height: 550px) {
+      #ace-panel #stage { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px; }
+      #ace-panel #avatar-ring, #ace-panel #mode-badge { display: none; }
+      #ace-panel #status-text, #ace-panel #speaker-btn { margin: 0; }
+    }
   </style>
 </head>
 <body>
+  <section id="ace-panel" aria-labelledby="ace-panel-title">
   <header>
-    <h1>Ace · Personal AI</h1>
-    <div><span id="mode-badge">Standby</span> <button type="button" id="settings-btn">Settings</button></div>
+    <button type="button" id="ace-drag" aria-label="Move Personal Ace. Drag or use arrow keys. Home resets the position." title="Drag to move Ace">⠿</button>
+    <h1 id="ace-panel-title">Ace · Personal AI</h1>
+    <div id="ace-panel-tools">
+      <button type="button" id="settings-btn">Settings</button>
+      <button type="button" id="ace-minimize" aria-label="Minimize Ace" title="Minimize">−</button>
+      <button type="button" id="ace-close" aria-label="Close Ace panel" title="Close">×</button>
+    </div>
   </header>
 
   <div id="stage">
     <div id="avatar-ring">
       <img id="ace-img" alt="Ace">
     </div>
-    <div id="status-text" role="status">Tap below for hands-free talk</div>
-    <button id="speaker-btn">📞 Start Speakerphone</button>
+    <span id="mode-badge">Standby</span>
+    <div id="status-text" role="status">Tap Live to talk with Ace</div>
+    <button type="button" id="speaker-btn" aria-pressed="false">
+      <span class="ace-live-bars" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span id="ace-live-label">Live</span>
+    </button>
   </div>
 
   <div id="chat" role="log" aria-live="polite">
-    <div class="msg ace">Tap "Start Speakerphone" to talk hands-free, or type a message below.</div>
+    <div class="msg ace">Tap Live to talk hands-free, or type a message below.</div>
   </div>
 
   <form id="form">
     <input type="text" id="input" aria-label="Your message" maxlength="2000" placeholder="Or type here..." autocomplete="off">
     <button type="submit" id="send-btn">Send</button>
   </form>
+
+  </section>
+  <button type="button" id="ace-reopen" aria-controls="ace-panel" hidden>Open Ace</button>
 
   <dialog id="settings">
     <form method="dialog" id="settings-form">
@@ -188,6 +251,7 @@
     </form>
   </dialog>
   <script src="./ace-voice-samples.js" defer></script>
-  <script src="./ace.js?voice=2" defer></script>
+  <script src="./ace.js?live=1" defer></script>
+  <script src="./ace-panel.js?live=1" defer></script>
 </body>
 </html>
