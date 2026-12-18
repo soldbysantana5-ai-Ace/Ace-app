@@ -194,7 +194,25 @@
       #ace-panel #avatar-ring, #ace-panel #mode-badge { display: none; }
       #ace-panel #status-text, #ace-panel #speaker-btn { margin: 0; }
     }
-  </style>
+  #chat .msg{flex:none;overflow-wrap:anywhere;font-size:16px}
+#status-text{max-height:4.5em;overflow:auto;overflow-wrap:anywhere}
+#ace-panel #stage{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;padding:12px 14px;background:linear-gradient(115deg,#182b4a,#0b132b)}
+#ace-panel #mode-badge{display:none}
+#ace-panel #status-text,#speaker-btn{margin:0}
+#avatar-ring{width:54px;height:54px}
+#speaker-btn{padding:9px 14px}
+#input,#send-btn,dialog input,dialog button,dialog textarea{font-size:16px;min-height:44px}
+#compose{padding:18px}
+#compose label,#compose p,#compose details{display:block;margin:10px 0}
+#compose input,#compose textarea{width:100%;background:#0b132b;color:white;padding:10px;border:1px solid #7889a8;border-radius:9px}
+#compose button{margin:4px 2px}
+#compose button:disabled{opacity:.55}
+#compose a,#compose summary{color:#ffe19a}
+#mail-open{background:#1c2541;color:#ffe19a;border:1px solid #8f7941;border-radius:12px;min-width:44px;font-size:21px}
+#ace-panel #form{padding:10px;gap:7px}
+#send-btn{padding:8px 12px}
+@media(max-width:370px),(max-height:550px){#ace-panel #avatar-ring{display:none}#ace-panel #stage{grid-template-columns:1fr auto;padding:6px 10px}}
+</style>
 </head>
 <body>
   <section id="ace-panel" aria-labelledby="ace-panel-title">
@@ -224,8 +242,8 @@
     <div class="msg ace">Tap Live to talk hands-free, or type a message below.</div>
   </div>
 
-  <form id="form">
-    <input type="text" id="input" aria-label="Your message" maxlength="2000" placeholder="Or type here..." autocomplete="off">
+  <form id="form"><button hidden id="mail-open" type="button" aria-label="Compose email">✉</button>
+    <input type="text" id="input" aria-label="Your message" maxlength="2000" placeholder="Ask Ace…" autocomplete="off">
     <button type="submit" id="send-btn">Send</button>
   </form>
 
@@ -239,19 +257,32 @@
       <label>What should Ace remember? <textarea id="memory" maxlength="3000" rows="5"></textarea></label>
       <label>What do you want Ace to help with? <textarea id="tasks" maxlength="1500" rows="3"></textarea></label>
       <label>Extra safeguards <textarea id="safeguards" maxlength="1000" rows="2" placeholder="For example: ask me before drafting a reply about money"></textarea></label>
+      <label>Pause before replying<select id="pause"><option value="1500">1.5 seconds</option><option selected value="2800">2.8 seconds</option><option value="4500">4.5 seconds</option><option value="review">Review transcript before sending</option></select></label>
       <label>Spoken voice <select id="voice"></select></label>
       <label id="cloud-disclosure" hidden><span><input id="cloud-consent" type="checkbox"> Use online speech for live replies</span><small>When enabled, the words of spoken replies, including any private details spoken aloud, are sent to Microsoft speech synthesis. Your access code, microphone recording, and saved memory are not sent to that speech service. Previewing sends no personal text.</small></label>
       <button type="button" id="hear-voice">Hear this voice</button>
       <p id="voice-status" role="status"></p>
       <p id="usage" aria-live="polite"></p>
       <p>Monthly plan: $10/month mentioned; subscription status not connected. No billing changes here.</p>
-      <p>Safeguards always on: Ace cannot send messages, spend money, post, or make account changes from this app. Task preferences are not scheduled jobs.</p>
+      <p>Gmail requires Google consent and a separate Send button. Other messages still open drafts. Task preferences are not scheduled jobs.</p>
       <p>Memory and voice are saved in this browser. Your notes are sent to Ace when you chat. Access code lasts for this tab. Leave memory blank and save to clear it.</p>
       <div><button value="cancel">Cancel</button> <button value="save">Save</button></div>
     </form>
   </dialog>
-  <script src="./ace-voice-samples.js" defer></script>
-  <script src="./ace.js?voice=natural" defer></script>
+  <dialog id="compose" aria-label="Review email">
+<h2>Review email</h2>
+<label>To<input id="recipient" type="email" required maxlength="254"></label>
+<label>Subject<input id="subject" maxlength="45" required></label>
+<label>Message<textarea id="letter" rows="5" required maxlength="5000"></textarea></label>
+<details id="setup"><summary>Gmail setup</summary>
+<p>Enable Gmail API and create a Google Web client with this authorized JavaScript origin</p><code style="overflow-wrap:anywhere">https://soldbysantana5-ai-ace.github.io</code>
+<label>Public Google client ID<input id="google-id" autocomplete="off" placeholder="…apps.googleusercontent.com"></label>
+<p>Use only a public client ID. Never paste a password or secret.</p></details>
+<p id="mail-status" role="status"></p>
+<button id="connect">Connect Gmail</button><button id="deliver" disabled>Send via Gmail</button><button id="dismiss">Close</button>
+<p><a id="draft">Open in email app instead</a></p></dialog>
+<script src="./ace-voice-samples.js" defer></script>
+  <script src="./ace.js?v=mail-pause-1" defer></script>
   <script src="./ace-panel.js?live=1" defer></script>
 </body>
 </html>
