@@ -162,7 +162,16 @@ function start() {
   prefix=transcript; halted=false;
   try { rec.lang=recognitionLanguage(); active=true; rec.start(); } catch { active=false; end('Couldn’t start the mic. Tap again or type.'); }
 }
+let wakeOnly=false;
+function wakeState(on,msg){
+  wakeOnly=on;
+  if(!byId('wake-btn'))return;
+  byId('wake-btn').textContent=on?'Stop listening':'Enable Hey Ace';
+  byId('wake-btn').setAttribute('aria-pressed',String(on));
+  byId('wake-info').textContent=msg;
+}
 function end(label='Live voice off') {
+  if(wakeOnly)wakeState(false,'Mic off. '+label);
   handsFree=false; halted=true;
   clearTimeout(timer); clearTimeout(restart);
   transcript='';
@@ -179,6 +188,18 @@ if (rec) {
   rec.onstart=()=>{ if(handsFree && !halted && state==='idle') display('listening','Listening…'); else try { rec.abort(); } catch {} };
   rec.onresult=e=>{
     if (!handsFree || halted || state!=='listening') return;
+    if(wakeOnly){
+      const last=e.results[e.results.length-1];
+      if(!last?.isFinal)return;
+      const heard=last[0].transcript.trim();
+      if(!/^hey(?:[, ]+ace)?[.!?]*$/i.test(heard) && !/^hey[, ]+ace\b/i.test(heard))return;
+      const rest=heard.replace(/^hey(?:[, ]+ace)?[,.!? ]*/i,'');
+      wakeState(false,'Mic off.');halted=true;
+      try{rec.abort()}catch{}
+      byId('ace-reopen').click();
+      if(rest){input.value=rest;end('Check the words, then tap Send.');return}
+      add('Yeah, Enrique?','ace');speak('Yeah, Enrique?');return;
+    }
     transcript=(prefix+' '+Array.from(e.results).map(r=>r[0].transcript).join(' ')).trim();
     clearTimeout(timer);
     if (!transcript) return;
@@ -383,7 +404,28 @@ form.addEventListener('submit',e=>{e.preventDefault(); void send(input.value);})
 document.addEventListener('visibilitychange',()=>{ if(document.hidden && handsFree) end(); });
 window.addEventListener('pagehide',()=>end());
 
-document.addEventListener('ace-panel-hide',()=>{ stopPreview(); end('Live voice off'); });
+document.addEventListener('ace-panel-hide',()=>{
+  stopPreview();end('Live voice off');
+  if(!storefront && byId('wake-box')){
+    byId('wake-box').hidden=false;
+    wakeState(false,'Mic off. Keep this tab visible. Your browser may process speech online.');
+  }
+});
+if(!storefront && byId('wake-btn')){
+ byId('ace-reopen').addEventListener('click',()=>{
+   if(wakeOnly)end();
+   byId('wake-box').hidden=true;
+ });
+ byId('wake-btn').onclick=()=>{
+   if(wakeOnly){end();return}
+   if(request||active)return wakeState(false,'Wait a moment, then try again.');
+   if(!access)return wakeState(false,'Open Ace and sign in through Settings first.');
+   if(!rec)return wakeState(false,'Speech recognition unavailable in this browser.');
+   wakeState(true,'Mic on. Say “Hey Ace” and wait for the reply. Browser speech processing may be online.');
+   mic.click();
+   if(!handsFree)wakeState(false,byId('status-text').textContent);
+ };
+}
 
 function encodeMail(to,subject,body){
   const b64=t=>btoa(Array.from(new TextEncoder().encode(t),x=>String.fromCharCode(x)).join(''));
