@@ -258,6 +258,9 @@ dialog::backdrop{background:#000c}
 #settings-form input[type=checkbox]{min-height:0;width:19px;height:19px;vertical-align:middle;accent-color:#ebc476}
 #settings-form small,#settings-form p{color:#b1bbce;line-height:1.5}
 #settings-form #login-info{color:#ffda93}
+#ace-signin-options{border:1px solid #333c4c;border-radius:12px;padding:0 12px;color:#ead6ad}
+#ace-signin-options summary{padding:12px 0;cursor:pointer}
+#ace-signin-options label{margin:4px 0 12px}
 #settings-form button[type=button],#settings-form button[value=cancel]{background:#202835;color:#ead6ad}
 #settings-form>div:last-child{position:sticky;bottom:0;background:#0d1119;display:flex;gap:10px;padding:10px 0}
 #settings-form>div:last-child button{flex:1}
@@ -307,8 +310,11 @@ dialog::backdrop{background:#000c}
     <form method="dialog" id="settings-form">
       <h2>Personal Ace settings</h2>
       <p id="login-info" role="status"></p>
-      <label>Access code <input id="access" name="access" type="password" autocomplete="current-password"></label>
-      <label><span><input type="checkbox" id="trust" checked> Remember this device for 90 days</span><small>Anyone using this browser can use Ace. Only enable on a private phone.</small></label>
+      <details id="ace-signin-options">
+        <summary>Sign-in options <small>Use this to sign in on a new device</small></summary>
+        <label>Access code <input id="access" name="access" type="password" autocomplete="current-password"></label>
+        <label><span><input type="checkbox" id="trust" checked> Remember this device for 90 days</span><small>Anyone using this browser can use Ace. Only enable on a private phone.</small></label>
+      </details>
       <button type="button" id="forget" hidden>Forget this device</button>
       <label>What should Ace remember? <textarea id="memory" maxlength="3000" rows="5"></textarea></label>
       <label>What do you want Ace to help with? <textarea id="tasks" maxlength="1500" rows="3"></textarea></label>
