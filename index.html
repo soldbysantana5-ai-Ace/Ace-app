@@ -264,9 +264,9 @@ dialog::backdrop{background:#000c}
 #settings-form button[type=button],#settings-form button[value=cancel]{background:#202835;color:#ead6ad}
 #settings-form>div:last-child{position:sticky;bottom:0;background:#0d1119;display:flex;gap:10px;padding:10px 0}
 #settings-form>div:last-child button{flex:1}
-@media(max-height:650px){#ace-panel #stage{padding:8px;gap:5px}#ace-panel #avatar-ring{width:clamp(54px,13dvh,74px)}#ace-panel #status-text{font-size:13px}#ace-panel #speaker-btn{padding:8px 12px}}
+@media(max-height:650px){#ace-panel #stage{padding:8px;gap:5px}#ace-panel #avatar-ring{width:clamp(54px,15dvh,98px)}#ace-panel #status-text{font-size:13px}#ace-panel #speaker-btn{padding:8px 12px}}
 @media(max-width:360px){#ace-panel-title small{display:none}#ace-panel #stage{padding-inline:8px}#ace-panel #speaker-btn{padding-inline:12px}}
-#ace-panel #stage{grid-template-columns:1fr 1fr} #ace-panel #speaker-btn{min-height:44px} #status-text{overflow-wrap:anywhere}
+#ace-panel #stage{grid-template-columns:1fr 1fr} #ace-panel #speaker-btn{min-height:44px;grid-column:1/-1;justify-self:center} #status-text{overflow-wrap:anywhere}
 </style>
 </head>
 <body>
