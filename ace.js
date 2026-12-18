@@ -216,12 +216,61 @@ function reset(label) {
   display('idle',label || (handsFree ? 'Getting the mic ready…' : 'Type or tap Live'));
   schedule();
 }
+function personalAction(raw) {
+  const cmd=raw.trim().replace(/^(?:hey\s+)?ace[, ]+/i,'').replace(/^please\s+/i,'');
+  const m=cmd.match(/^(?:remember(?: that)?|take a note|save a note|make a note|note this)[,: ]+([\s\S]+)$/i);
+  if(m){
+    const entry=m[1].trim();
+    if(!entry || /^(?:what|when|where|how|why|who|to)\b/i.test(entry)||entry.endsWith('?')) return;
+    const current=read('localStorage','ace.memory');
+    if(current!==notes) return ['Memory changed. Reload before adding a note.'];
+    if(current.split('\n').includes(entry)) return ['That note is already saved.'];
+    const next=[current,entry].filter(Boolean).join('\n');
+    if(next.length>3000) return ['Note not saved. Shorten it or clear space in Settings.'];
+    save('localStorage','ace.memory',next);
+    if(read('localStorage','ace.memory')!==next) return ['Couldn’t save that note in this browser.'];
+    notes=next;
+    return ['Saved in this browser. You can edit it in Settings.'];
+  }
+  const q=cmd.replace(/[.!?]+$/,'');
+  if(/^(?:show|list|open) (?:my )?(?:notes|memory)$/i.test(q)) return [notes?'Here are your saved notes.':'No saved notes in this browser.',null,null,notes];
+  const music=q.match(/^(?:play|search for) (.+) on (spotify|youtube)$/i);
+  if(music) return ['Tap to choose a result and start playback.',music[2],(/spotify/i.test(music[2])?'https://open.spotify.com/search/':'https://www.youtube.com/results?search_query=')+encodeURIComponent(music[1])];
+  if(/^(?:open|show|view|check) (?:my )?(?:google )?calendar$/i.test(q)) return ['Tap to view your calendar. I can’t read your events here.','Google Calendar','https://calendar.google.com/'];
+  if(/^(?:remind me|set a reminder)\b/i.test(q)) return ['No reminder set yet. Choose a time and save in Calendar.','Create calendar event','https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(q)];
+  if(/^set (?:an? )?alarm\b/i.test(q)) return ['No alarm set. Open Clock on your phone to set it.'];
+  const phone=q.match(/^(call|text) (\+?[\d ()-]{7,22})(?: (.+))?$/i);
+  if(phone){
+    const number=phone[2].replace(/[ ()-]/g,'');
+    if(!/^\+?\d{7,15}$/.test(number)) return;
+    if(/^call$/i.test(phone[1])&&!phone[3]) return ['Review the number and place the call in Phone.','Dial '+number,'tel:'+number];
+    if(/^text$/i.test(phone[1])) return ['Review and send in Messages.','Text '+number,'sms:'+number+(phone[3]?'?body='+encodeURIComponent(phone[3]):'')];
+  }
+  const email=cmd.match(/^email ([\w.+-]+@[\w.-]+\.[a-z]{2,})(?: (.+))?$/i);
+  if(email) return ['Review and send in your email app.','Email '+email[1],'mailto:'+encodeURIComponent(email[1]).replace('%40','@')+'?body='+encodeURIComponent(email[2]||'')];
+  if(/^(?:open (?:facebook )?messenger|send (?:a )?facebook message|facebook message)\b/i.test(q)) return ['Choose your recipient and send in Messenger.','Open Messenger','https://www.messenger.com/'];
+}
 async function send(raw,voice=false) {
   const text=raw.trim().slice(0,2000);
   if (!text || request || state==='speaking') return;
   if (!storefront && !access) { end('Open Settings and enter your access code first.'); return; }
   clearTimeout(timer); transcript=''; halted=true;
   if (active) try { rec.abort(); } catch {}
+  const action=!storefront && personalAction(raw);
+  if(action){
+    const [reply,label,url,detail]=action;
+    add(text,'user'); input.value='';
+    const bubble=add(reply,'ace');
+    if(detail) { const body=document.createElement('div'); body.style.whiteSpace='pre-wrap'; body.textContent=detail; bubble.append(body); }
+    if(url){
+      const link=document.createElement('a');
+      link.href=url; link.textContent=label; link.target='_blank'; link.rel='noopener noreferrer';
+      link.style.cssText='display:block;padding:12px;color:#ffd867;text-decoration:underline;overflow-wrap:anywhere';
+      bubble.append(link);
+    }
+    chat.scrollTop=chat.scrollHeight;
+    speak(reply); return;
+  }
   const controller=new AbortController(), job={controller,voice};
   request=job;
   const timeout=setTimeout(()=>controller.abort(),45000);
