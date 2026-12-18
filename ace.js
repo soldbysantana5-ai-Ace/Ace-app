@@ -171,7 +171,9 @@ function splitSpeech(text){
   let remaining=clean;
   while(remaining && result.length<12){
     const cut=remaining.slice(0,185), space=cut.lastIndexOf(' ');
-    const n=remaining.length<=185?remaining.length:space>=25?space:185;
+    const boundary=[...cut.matchAll(/[.!?][”’"']?(?=\s|$)/g)].at(-1);
+    const sentenceEnd=boundary?boundary.index+boundary[0].length:0;
+    const n=remaining.length<=185?remaining.length:sentenceEnd>=55?sentenceEnd:space>=25?space:185;
     result.push(remaining.slice(0,n));remaining=remaining.slice(n).trimStart();
   }
   return result;
