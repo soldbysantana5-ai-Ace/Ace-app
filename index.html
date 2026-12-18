@@ -177,7 +177,9 @@
       <label>What do you want Ace to help with? <textarea id="tasks" maxlength="1500" rows="3"></textarea></label>
       <label>Extra safeguards <textarea id="safeguards" maxlength="1000" rows="2" placeholder="For example: ask me before drafting a reply about money"></textarea></label>
       <label>Spoken voice <select id="voice"></select></label>
+      <label id="cloud-disclosure" hidden><span><input id="cloud-consent" type="checkbox"> Use online speech for live replies</span><small>When enabled, the words of spoken replies, including any private details spoken aloud, are sent to Microsoft speech synthesis. Your access code, microphone recording, and saved memory are not sent to that speech service. Previewing sends no personal text.</small></label>
       <button type="button" id="hear-voice">Hear this voice</button>
+      <p id="voice-status" role="status"></p>
       <p id="usage" aria-live="polite"></p>
       <p>Monthly plan: $10/month mentioned; subscription status not connected. No billing changes here.</p>
       <p>Safeguards always on: Ace cannot send messages, spend money, post, or make account changes from this app. Task preferences are not scheduled jobs.</p>
@@ -185,6 +187,7 @@
       <div><button value="cancel">Cancel</button> <button value="save">Save</button></div>
     </form>
   </dialog>
-  <script src="./ace.js" defer></script>
+  <script src="./ace-voice-samples.js" defer></script>
+  <script src="./ace.js?voice=2" defer></script>
 </body>
 </html>
