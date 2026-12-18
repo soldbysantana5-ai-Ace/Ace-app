@@ -117,7 +117,7 @@ byId('settings-form').addEventListener('submit', async event => {
     if(read('localStorage',deviceKey)!==stored){byId('login-info').textContent='Check browser storage permissions.';return}
     dialog.close();
   }
-  if(byId('pause'))save('localStorage','ace.pause',byId('pause').value);
+  if(byId('pause'))save('localStorage','ace.pause.quick.v1',byId('pause').value);
   notes = byId('memory').value.trim().slice(0,3000);
   tasks = byId('tasks').value.trim().slice(0,1500);
   safeguards = byId('safeguards').value.trim().slice(0,1000);
@@ -186,11 +186,38 @@ if(!storefront && byId('clear-context'))byId('clear-context').onclick=()=>{
   byId('voice-status').textContent=read('localStorage','ace.recent')?'Could not erase browser storage.':'Recent chat cleared.';
 };
 let transcript = '', prefix='', lastEnded = 0, micReady=0;
-const pause=()=>read('localStorage','ace.pause')||'3000';
+const pause=()=>read('localStorage','ace.pause.quick.v1')||(read('localStorage','ace.pause')==='review'?'review':'1050');
 const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
 const rec = Speech ? new Speech() : null;
 let finalWords='', speechInProgress=false, finishingTurn=false, voiceGuard, finishGuard, reviewReady=false;
+let mouthFrame=0, mouthClose;
+function mouthShape(amount){
+  const ring=byId('avatar-ring');
+  ring.toggleAttribute('data-mouth-active',amount>0);
+  ring.style?.setProperty('--ace-mouth-open',String(Math.min(1.45, .35+Math.max(0,amount))));
+}
+function stopMouth(){
+  if(mouthFrame)window.cancelAnimationFrame?.(mouthFrame);
+  mouthFrame=0;clearTimeout(mouthClose);mouthShape(0);
+}
+function followAudio(context,buffer){
+  stopMouth();
+  if(!window.requestAnimationFrame || !buffer?.getChannelData || !buffer.sampleRate)return;
+  const channel=buffer.getChannelData(0), rate=buffer.sampleRate, start=context.currentTime;
+  const tick=()=>{
+    const offset=Math.max(0,Math.floor((context.currentTime-start)*rate));
+    if(!handsFree || context.state!=='running' || offset>=channel.length){stopMouth();return;}
+    const end=Math.min(channel.length,offset+Math.floor(rate*.026));
+    const step=Math.max(1,Math.floor((end-offset)/64));let power=0,n=0;
+    for(let i=offset;i<end;i+=step){power+=channel[i]*channel[i];n++;}
+    const rms=Math.sqrt(power/Math.max(n,1));
+    mouthShape(rms>.018?Math.min(1.1,(rms-.018)*5):0);
+    mouthFrame=window.requestAnimationFrame(tick);
+  };
+  mouthFrame=window.requestAnimationFrame(tick);
+}
 function mouth(on) {
+  if(!on)stopMouth();
   byId('avatar-ring').toggleAttribute('data-talking', on);
 }
 let showingVoiceStage=false;
@@ -199,6 +226,7 @@ function display(next,label) {
   const revealChat=showingVoiceStage && !voiceOnly;
   showingVoiceStage=voiceOnly;
   mic.setAttribute('data-voice-only',String(voiceOnly));
+  mic.setAttribute('data-voice-review',String(handsFree && reviewReady));
   mic.setAttribute('aria-label',handsFree?'Stop Live':'Start Live');
   mic.title=handsFree?'Stop Live':'Start Live';
   byId('status-text').setAttribute('aria-live',voiceOnly?'off':'polite');
@@ -261,7 +289,6 @@ function finishVoiceTurn(){
     if(active)try{rec.abort();}catch{}
     display('idle','Check the words, then tap Send.');
     input.value=captured;
-    input.focus();
     return;
   }
   void send(confirmed,true);
@@ -269,7 +296,7 @@ function finishVoiceTurn(){
 function requestRecognitionFinal(){
   if(!handsFree || halted || !transcript || finishingTurn)return;
   clearTimeout(timer);clearTimeout(voiceGuard);
-  if(!active)return finishVoiceTurn();
+  if(!active || (finalWords && transcript===finalWords))return finishVoiceTurn();
   finishingTurn=true;
   finishGuard=setTimeout(()=>{
     if(!handsFree || halted || !finishingTurn)return;
@@ -282,7 +309,7 @@ function requestRecognitionFinal(){
     finishVoiceTurn();
   }
 }
-function voicePauseMs(){ return pause()==='review'?3000:Math.max(1000,Number(pause())||3000); }
+function voicePauseMs(){ return pause()==='review'?3000:Math.max(1000,Number(pause())||1050); }
 function waitForPause(){
   clearTimeout(timer);
   if(!handsFree || halted || !transcript || finishingTurn || wakeOnly)return;
@@ -316,7 +343,7 @@ if (rec) {
     byId('status-text').textContent=transcript.slice(-100);
     clearTimeout(voiceGuard);
     // Some mobile speech engines omit speechend; wait for transcript activity to settle.
-    if(!finishingTurn)voiceGuard=setTimeout(requestRecognitionFinal,Math.max(5000,voicePauseMs()+1800));
+    if(!finishingTurn)voiceGuard=setTimeout(requestRecognitionFinal,(finalWords && transcript===finalWords ? Math.max(1600,voicePauseMs()+400) : Math.max(4200,voicePauseMs()+1500)));
     waitForPause();
   };
   rec.onerror=e=>{
@@ -375,7 +402,7 @@ async function speakOnline(text,selection) {
       if(controller.signal.aborted || !handsFree)return;
       const source=speakerContext.createBufferSource();
       onlineSource=source;source.buffer=buffer;source.connect(speakerContext.destination);
-      try {await new Promise((resolve,reject)=>{source.onended=resolve;try{source.start();mouth(speakerContext.state==='running');}catch(error){reject(error);}});}
+      try {await new Promise((resolve,reject)=>{source.onended=resolve;try{source.start();mouth(speakerContext.state==='running');followAudio(speakerContext,buffer);}catch(error){reject(error);}});}
       finally{if(onlineSource===source){onlineSource=null;mouth(false);}source.disconnect();}
     }
     if(onlineJob===controller)reset();
@@ -394,6 +421,11 @@ function speak(text) {
   display('speaking','Ace is speaking…');
   const done=()=>{ if (spoken!==utter) return; spoken=null; reset(); };
   utter.onstart=()=>{if(spoken===utter)mouth(true);};
+  utter.onboundary=e=>{
+    if(spoken!==utter || (e.name && e.name!=='word'))return;
+    clearTimeout(mouthClose);mouthShape(.65);
+    mouthClose=setTimeout(()=>mouthShape(0),Math.min(240,90+(e.charLength||4)*15));
+  };
   utter.onend=utter.onerror=done;
   try { synth.speak(utter); } catch { done(); }
 }

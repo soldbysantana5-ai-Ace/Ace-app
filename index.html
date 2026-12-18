@@ -316,9 +316,9 @@ dialog::backdrop{background:#000c}
 @media(prefers-reduced-motion:reduce){#stage #avatar-ring[data-talking]{animation:none}}
 
 /* Live is a full voice stage; typing keeps the conversation in view. */
-:where(main,#ace-panel):not(:has(#speaker-btn[data-voice-only=true])) #stage #avatar-ring,
-#ace-panel:not(:has(#speaker-btn[data-voice-only=true])) #stage #avatar-ring{
-  --ace-width:min(69%,clamp(82px,17dvh,146px));
+:where(main,#ace-panel):not(:has(#speaker-btn[aria-pressed=true])) #stage #avatar-ring,
+#ace-panel:not(:has(#speaker-btn[aria-pressed=true])) #stage #avatar-ring{
+  --ace-width:min(69%,clamp(82px,17dvh,146px)) !important;
 }
 #form #speaker-btn{appearance:none;flex:none;min-width:54px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:6px;margin:0;padding:6px 10px;border:1px solid #786137;border-radius:16px;background:var(--gold);color:#13100a;font:700 14px system-ui;cursor:pointer}
 #form #speaker-btn[aria-pressed=true]{border-color:#86e9ff;background:linear-gradient(155deg,#d2f8ff 0%,#5cddff 57%,#26a5ee 100%);color:#061a2a;box-shadow:0 0 15px #4bdfff66,inset 0 0 0 1px #e0fcff80}
@@ -326,7 +326,7 @@ dialog::backdrop{background:#000c}
 #stage #avatar-ring.listening img{filter:drop-shadow(0 0 9px #52dfff70)}
 #chat{scrollbar-width:thin}
 @media(max-width:550px){#form #speaker-btn{padding-inline:8px}#form #send-btn{padding-inline:13px}}
-@media(max-height:490px){:where(main,#ace-panel):not(:has(#speaker-btn[data-voice-only=true])) #stage #avatar-ring,#ace-panel:not(:has(#speaker-btn[data-voice-only=true])) #stage #avatar-ring{--ace-width:min(55%,19dvh)}}
+@media(max-height:490px){:where(main,#ace-panel):not(:has(#speaker-btn[aria-pressed=true])) #stage #avatar-ring,#ace-panel:not(:has(#speaker-btn[aria-pressed=true])) #stage #avatar-ring{--ace-width:min(55%,19dvh) !important}}
 :where(main,#ace-panel):has(#speaker-btn[data-voice-only=true]) #chat,
 :where(main,#ace-panel):has(#speaker-btn[data-voice-only=true]) #input,
 :where(main,#ace-panel):has(#speaker-btn[data-voice-only=true]) #send-btn,
@@ -337,12 +337,20 @@ dialog::backdrop{background:#000c}
 }
 :where(main,#ace-panel):has(#speaker-btn[data-voice-only=true]) #stage{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:minmax(0,1fr);place-items:center;align-content:center;padding:5px 10px;overflow:hidden}
 :where(main,#ace-panel):has(#speaker-btn[data-voice-only=true]) #stage #avatar-ring,
-#ace-panel:has(#speaker-btn[data-voice-only=true]) #stage #avatar-ring{--ace-width:min(94%,calc(79dvh * var(--ace-ratio)),495px)}
+#ace-panel:has(#speaker-btn[data-voice-only=true]) #stage #avatar-ring{--ace-width:min(94%,calc(79dvh * var(--ace-ratio)),495px) !important}
 :where(main,#ace-panel):has(#speaker-btn[data-voice-only=true]) #form,
 #ace-panel:has(#speaker-btn[data-voice-only=true]) #form{
   flex:0 0 auto;justify-content:flex-start;align-items:center;background:transparent;border-color:transparent;padding:4px;
 }
 #form #speaker-btn[data-voice-only=true]{min-width:52px;width:52px}
+
+:where(main,#ace-panel):has(#speaker-btn[aria-pressed=true]) #stage #avatar-ring,
+#ace-panel:has(#speaker-btn[aria-pressed=true]) #stage #avatar-ring{--ace-width:min(94%,calc(79dvh * var(--ace-ratio)),495px) !important}
+:where(main,#ace-panel):has(#speaker-btn[data-voice-review=true]) #stage #avatar-ring,
+#ace-panel:has(#speaker-btn[data-voice-review=true]) #stage #avatar-ring{--ace-width:min(94%,calc(56dvh * var(--ace-ratio)),420px) !important}
+#stage #avatar-ring[data-talking] #ace-mouth{opacity:0;animation:none}
+#stage #avatar-ring[data-talking][data-mouth-active] #ace-mouth{opacity:1;transform:translate(-50%,-50%) scaleY(var(--ace-mouth-open,.7));transition:transform 60ms ease-out}
+@media(prefers-reduced-motion:reduce){#stage #avatar-ring[data-talking][data-mouth-active] #ace-mouth{opacity:0;transition:none}}
 </style>
 </head>
 <body>
@@ -400,7 +408,7 @@ dialog::backdrop{background:#000c}
       <label>Extra safeguards <textarea id="safeguards" maxlength="1000" rows="2" placeholder="For example: ask me before drafting a reply about money"></textarea></label>
       <label><span><input type="checkbox" id="keep-context"> Resume recent chats on this device</span><small>Stores the last 10 chat messages in this browser without encryption. They are sent with your next chat. Leave off on shared devices. Uncheck and save to erase the stored chat.</small></label>
       <button type="button" id="clear-context">Clear recent chat</button>
-      <label>Pause before replying<select id="pause"><option value="1500">1.5 seconds</option><option value="2800">2.8 seconds</option><option selected value="3000">3 seconds</option><option value="4500">4.5 seconds</option><option value="review">Review transcript before sending</option></select></label>
+      <label>Pause before replying<select id="pause"><option value="1050" selected>Quick (about one second)</option><option value="1500">1.5 seconds</option><option value="2800">2.8 seconds</option><option value="3000">3 seconds</option><option value="4500">4.5 seconds</option><option value="review">Review transcript before sending</option></select></label>
       <label>Spoken voice <select id="voice"></select></label>
       <label id="cloud-disclosure" hidden><span><input id="cloud-consent" type="checkbox"> Use online speech for live replies</span><small>When enabled, the words of spoken replies, including any private details spoken aloud, are sent to Microsoft speech synthesis. Your access code, microphone recording, and saved memory are not sent to that speech service. Previewing sends no personal text.</small></label>
       <button type="button" id="hear-voice">Hear this voice</button>
@@ -425,7 +433,7 @@ dialog::backdrop{background:#000c}
 <button id="connect">Connect Gmail</button><button id="deliver" disabled>Send via Gmail</button><button id="dismiss">Close</button>
 <p><a id="draft">Open in email app instead</a></p></dialog>
 <script src="./ace-voice-samples.js" defer></script>
-  <script src="./ace.js?v=ice-live-1" defer></script>
+  <script src="./ace.js?v=quick-real-speech-1" defer></script>
   <script src="./ace-panel.js?live=1" defer></script>
 </body>
 </html>
