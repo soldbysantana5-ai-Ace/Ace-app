@@ -3,6 +3,7 @@ const byId = id => document.getElementById(id);
 const chat = byId('chat'), form = byId('form'), input = byId('input'), mic = byId('speaker-btn');
 const dialog = byId('settings'), goSettings = byId('settings-btn');
 const storefront = location.hostname === 'www.soldbysantana.com' || location.hostname === 'soldbysantana.com';
+const personalServer='https://ace-brain.onrender.com';
 const endpoint = storefront ? '/api/ace-storefront/' : 'https://ace-brain.onrender.com/api/ace-personal';
 const avatar = './ace-portrait.svg';
 byId('ace-img').src = byId('icon-apple').href = byId('icon-fav').href = avatar;
@@ -22,22 +23,52 @@ function showUsage() { const u=usage(); byId('usage').textContent='This month on
 let access = storefront ? '' : (read('sessionStorage','ace.access') || read('sessionStorage','aceAccessKey'));
 let chosenVoice = read('localStorage','ace.voice');
 const synth = window.speechSynthesis;
-function voices() {
-  const select = byId('voice');
-  select.replaceChildren(new Option('Device default',''));
-  for (const v of synth?.getVoices() || []) select.add(new Option(v.name + ' (' + v.lang + ')', v.voiceURI));
-  select.value = chosenVoice;
+const presets={ 'ace-en':{lang:'en-US',label:'Ace voice · English (male)'}, 'ace-es':{lang:'es-MX',label:'Ace voice · Español (masculina)'} };
+const preset=v=>Object.hasOwn(presets,v)?presets[v]:null;
+let cloudEnabled=!storefront && read('localStorage','ace.voiceOnline')==='yes';
+let previewAudio, speakerContext, onlineJob, onlineSource;
+function stopPreview() { if(previewAudio){previewAudio.pause();previewAudio=null;} }
+function voiceDisclosure(){
+  if(byId('cloud-disclosure'))byId('cloud-disclosure').hidden=!preset(byId('voice').value);
 }
-voices();
-synth?.addEventListener?.('voiceschanged',voices);
-goSettings.onclick = () => { if (storefront) return; end(); byId('memory').value=notes; byId('access').value=access; byId('tasks').value=tasks; byId('safeguards').value=safeguards; showUsage(); voices(); dialog.showModal(); };
+function recognitionLanguage(){
+  return preset(chosenVoice)?.lang || synth?.getVoices().find(v=>v.voiceURI===chosenVoice)?.lang || 'en-US';
+}
+function voices(useSaved=false) {
+  const select = byId('voice');
+  const current=useSaved?chosenVoice:(select.value || chosenVoice);
+  select.replaceChildren(new Option('Device default',''));
+  if(!storefront && byId('cloud-disclosure')) for(const [id,v] of Object.entries(presets)) select.add(new Option(v.label,id));
+  for (const v of synth?.getVoices() || []) select.add(new Option(v.name + ' (' + v.lang + ')', v.voiceURI));
+  select.value=current;
+  if(select.value!==current) select.value='';
+  voiceDisclosure();
+}
+voices(true);
+synth?.addEventListener?.('voiceschanged',()=>voices());
+byId('voice').addEventListener('change',()=>{stopPreview();synth?.cancel();if(byId('voice-status'))byId('voice-status').textContent='';voiceDisclosure();});
+goSettings.onclick = () => {
+  if (storefront) return; end();
+  byId('memory').value=notes; byId('access').value=access;
+  byId('tasks').value=tasks; byId('safeguards').value=safeguards;
+  if(byId('cloud-consent'))byId('cloud-consent').checked=cloudEnabled;
+  if(byId('voice-status'))byId('voice-status').textContent=''; showUsage(); voices(true); dialog.showModal();
+};
 byId('settings-form').addEventListener('submit', event => {
   if (event.submitter?.value !== 'save') return;
+  const pick=byId('voice').value;
+  if(preset(pick) && !byId('cloud-consent')?.checked){
+    event.preventDefault();
+    byId('voice-status').textContent='For live Ace voice, check “Use online speech,” or choose a device voice.';
+    return;
+  }
   notes = byId('memory').value.trim().slice(0,3000);
   tasks = byId('tasks').value.trim().slice(0,1500);
   safeguards = byId('safeguards').value.trim().slice(0,1000);
   access = byId('access').value.trim();
-  chosenVoice = byId('voice').value;
+  chosenVoice=pick;
+  cloudEnabled=Boolean(preset(pick) && byId('cloud-consent')?.checked);
+  save('localStorage','ace.voiceOnline',cloudEnabled?'yes':'');
   save('localStorage','ace.memory',notes);
   save('sessionStorage','ace.access',access);
   save('sessionStorage','aceAccessKey','');
@@ -45,8 +76,29 @@ byId('settings-form').addEventListener('submit', event => {
   save('localStorage','ace.safeguards',safeguards);
   save('localStorage','ace.voice',chosenVoice);
 });
-byId('hear-voice').onclick=()=>{ if(!synth || !window.SpeechSynthesisUtterance) return; synth.cancel(); const demo=new SpeechSynthesisUtterance('Hey Santana. Ace here. What are we working on?'); const v=synth.getVoices().find(v=>v.voiceURI===byId('voice').value); if(v) demo.voice=v; synth.speak(demo); };
-dialog.addEventListener('close',()=>synth?.cancel());
+byId('hear-voice').onclick=()=>{
+  stopPreview(); synth?.cancel();
+  const selection=byId('voice').value, fixed=preset(selection), status=byId('voice-status') || {textContent: ''};
+  if(fixed){
+    const source=window.ACE_VOICE_SAMPLES?.[selection];
+    if(!source){status.textContent='Refresh the page to reload the voice samples.';return;}
+    const audio=new Audio(source);
+    previewAudio=audio; status.textContent='Playing '+fixed.label+'…';
+    audio.onended=()=>{if(previewAudio===audio){previewAudio=null;status.textContent='';}};
+    const fail=()=>{if(previewAudio===audio){previewAudio=null;status.textContent='Preview unavailable. Try again.';}};
+    audio.onerror=fail;
+    audio.play().catch(fail);
+    return;
+  }
+  if(!synth || !window.SpeechSynthesisUtterance){status.textContent='Device voices aren’t available here.';return;}
+  const v=synth.getVoices().find(v=>v.voiceURI===selection);
+  if(selection && !v){status.textContent='This device voice was not found.';return;}
+  const demo=new SpeechSynthesisUtterance(v?.lang?.startsWith('es')?'Qué tal, Santana. Soy Ace. Dime en qué estás trabajando.':'Hey Santana. Ace here. What are we working on?');
+  demo.lang=v?.lang || 'en-US'; if(v)demo.voice=v;
+  demo.onerror=()=>{status.textContent='This device voice could not play.';};
+  try{synth.speak(demo);}catch{status.textContent='This device voice could not play.';}
+};
+dialog.addEventListener('close',()=>{stopPreview();synth?.cancel();});
 let history = [], handsFree = false, state = 'idle', active = false, halted = false, timer, restart, spoken, request;
 let transcript = '', lastEnded = 0;
 const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -74,13 +126,15 @@ function schedule() {
 function start() {
   if (!handsFree || active || state!=='idle' || document.hidden) return;
   transcript=''; halted=false;
-  try { active=true; rec.start(); } catch { active=false; end('Couldn’t start the mic. Tap again or type.'); }
+  try { rec.lang=recognitionLanguage(); active=true; rec.start(); } catch { active=false; end('Couldn’t start the mic. Tap again or type.'); }
 }
 function end(label='Speakerphone off') {
   handsFree=false; halted=true;
   clearTimeout(timer); clearTimeout(restart);
   transcript='';
   const old=spoken; spoken=null;
+  if(onlineJob){onlineJob.abort();onlineJob=null;}
+  if(onlineSource){try{onlineSource.stop();}catch{}onlineSource=null;}
   if (old) synth?.cancel();
   if (active) try { rec.abort(); } catch {}
   if (request?.voice) request.controller.abort();
@@ -109,12 +163,45 @@ if (rec) {
     schedule();
   };
 }
+function splitSpeech(text){
+  const clean=text.replace(/https?:\/\/\S+/g,'').replace(/[*_#]/g,'').replace(/\s+/g,' ').trim();
+  const result=[];
+  let remaining=clean;
+  while(remaining && result.length<12){
+    const cut=remaining.slice(0,185), space=cut.lastIndexOf(' ');
+    const n=remaining.length<=185?remaining.length:space>=25?space:185;
+    result.push(remaining.slice(0,n));remaining=remaining.slice(n).trimStart();
+  }
+  return result;
+}
+async function speakOnline(text,selection) {
+  if(!handsFree || !speakerContext || !cloudEnabled) return reset();
+  const controller=new AbortController(); onlineJob=controller;
+  display('speaking','Ace is speaking…');
+  try{
+    for(const part of splitSpeech(text)){
+      if(controller.signal.aborted || !handsFree)return;
+      const r=await fetch(personalServer+'/api/ace-personal-voice',{method:'POST',signal:controller.signal,headers:{Authorization:'Bearer '+access,'Content-Type':'application/json'},body:JSON.stringify({voice:selection,text:part,consent:true})});
+      if(!r.ok || !r.headers.get('content-type')?.startsWith('audio/'))throw new Error('Voice unavailable');
+      const buffer=await speakerContext.decodeAudioData(await r.arrayBuffer());
+      if(controller.signal.aborted || !handsFree)return;
+      const source=speakerContext.createBufferSource();
+      onlineSource=source;source.buffer=buffer;source.connect(speakerContext.destination);
+      try {await new Promise((resolve,reject)=>{source.onended=resolve;try{source.start();}catch(error){reject(error);}});}
+      finally{if(onlineSource===source)onlineSource=null;source.disconnect();}
+    }
+    if(onlineJob===controller)reset();
+  }catch{if(onlineJob===controller)end('Ace voice is unavailable. You can still read or type.');}
+  finally{if(onlineJob===controller)onlineJob=null;}
+}
 function speak(text) {
+  if(!storefront && preset(chosenVoice))return void speakOnline(text,chosenVoice);
   if (!handsFree || !synth || !window.SpeechSynthesisUtterance) return reset();
   const utter=new SpeechSynthesisUtterance(text);
   utter.rate=1.02;
   const voice=synth.getVoices().find(v=>v.voiceURI===chosenVoice);
-  if(voice) utter.voice=voice;
+  if(chosenVoice && !voice){spoken=null;return end('That device voice is missing. Choose another in Settings.');}
+  if(voice){utter.voice=voice;utter.lang=voice.lang;} else {utter.lang='en-US';}
   spoken=utter;
   display('speaking','Ace is speaking…');
   const done=()=>{ if (spoken!==utter) return; spoken=null; reset(); };
@@ -139,7 +226,7 @@ async function send(raw,voice=false) {
   const loader=add('Thinking…','ace');
   try {
     const messages=[...history,{role:'user',content:text}].slice(-11);
-    const response=await fetch(endpoint,{method:'POST',signal:controller.signal,cache:'no-store',headers:{'Content-Type':'application/json',...(storefront?{}:{Authorization:'Bearer '+access})},body:JSON.stringify(storefront?{messages}:{messages,memory:notes,tasks,safeguards})});
+    const response=await fetch(endpoint,{method:'POST',signal:controller.signal,cache:'no-store',headers:{'Content-Type':'application/json',...(storefront?{}:{Authorization:'Bearer '+access})},body:JSON.stringify(storefront?{messages}:{messages,memory:notes,tasks,safeguards,replyLanguage:preset(chosenVoice)?recognitionLanguage():undefined})});
     if (!response.ok) throw new Error(String(response.status));
     const data=await response.json();
     if (typeof data.reply!=='string' || !data.reply.trim()) throw new Error('empty');
@@ -157,7 +244,16 @@ async function send(raw,voice=false) {
 }
 mic.addEventListener('click',()=>{
   if (handsFree) return end();
-  if (!rec || !synth) return display('idle','Speakerphone isn’t supported here. You can still type.');
+  const fixed=!storefront && preset(chosenVoice);
+  if (!rec || (!fixed && !synth)) return display('idle','Speakerphone isn’t supported here. You can still type.');
+  if(fixed && !cloudEnabled)return display('idle','Choose online speech in Settings first.');
+  if(fixed){
+    try{
+      const Context=window.AudioContext || window.webkitAudioContext;
+      speakerContext ||= new Context();
+      void speakerContext.resume().catch(()=>{if(handsFree)end('Audio is blocked. Tap Speakerphone again or type.');});
+    }catch{return display('idle','Audio is blocked. You can still type.');}
+  }
   if (!storefront && !access) return display('idle','Open Settings and enter your access code first.');
   if (request) return;
   handsFree=true; display('idle','Starting the mic…'); start();
