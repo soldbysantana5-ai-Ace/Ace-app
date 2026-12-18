@@ -86,6 +86,31 @@
       cursor: pointer;
       transition: background 0.2s ease;
     }
+    #access-panel {
+      display: flex;
+      gap: 8px;
+      padding: 10px 12px;
+      background: #111c36;
+      border-bottom: 1px solid rgba(212, 175, 55, 0.2);
+    }
+    #access-key {
+      flex: 1;
+      min-width: 0;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid #3a506b;
+      background: #0b132b;
+      color: #fff;
+      font-size: 14px;
+    }
+    #save-key {
+      padding: 0 14px;
+      border: 1px solid #d4af37;
+      border-radius: 10px;
+      background: #d4af37;
+      color: #0b132b;
+      font-weight: 700;
+    }
     #speaker-btn.active {
       background: #22c55e;
       border-color: #22c55e;
@@ -143,6 +168,11 @@
     <span id="mode-badge">Standby</span>
   </header>
 
+  <div id="access-panel">
+    <input id="access-key" type="password" placeholder="Personal access code" autocomplete="current-password" aria-label="Personal access code">
+    <button id="save-key" type="button">Unlock Ace</button>
+  </div>
+
   <div id="stage">
     <div id="avatar-ring">
       <img id="ace-img" alt="Ace">
@@ -161,7 +191,7 @@
   </form>
 
   <script>
-    const ACE_AVATAR = ['https://', 'i.ibb.co/7TDgStP/image-4b87669a-1.jpg'].join('');
+    const ACE_AVATAR = './ace-avatar.jpg';
     const ACE_API_URL = 'https://' + 'ace-brain' + '.onrender.com' + '/api/ace-chat';
 
 
@@ -176,12 +206,19 @@
     const avatarRing = document.getElementById('avatar-ring');
     const statusText = document.getElementById('status-text');
     const modeBadge = document.getElementById('mode-badge');
+    const accessKeyInput = document.getElementById('access-key');
+    const saveKeyButton = document.getElementById('save-key');
+
+    let accessKey = sessionStorage.getItem('aceAccessKey') || '';
+    if (accessKey) saveKeyButton.textContent = 'Unlocked';
 
     let history = [];
     let speakerMode = false;
     let isSpeaking = false;
     let silenceTimer = null;
     let finalBuffer = '';
+    let interimBuffer = '';
+    let waitingForReply = false;
     const PAUSE_DELAY_MS = 2400;
 
     function setVisualState(state, label) {
@@ -213,7 +250,7 @@
       };
 
       recognition.onresult = (event) => {
-        if (isSpeaking) return;
+        if (isSpeaking || waitingForReply) return;
         clearTimeout(silenceTimer);
         let interim = '';
 
@@ -226,13 +263,18 @@
           }
         }
 
-        const liveText = (finalBuffer + interim).trim();
+        interimBuffer = interim;
+        const liveText = (finalBuffer + interimBuffer).trim();
         if (liveText) {
           statusText.textContent = '"' + liveText.slice(-45) + '"';
           silenceTimer = setTimeout(() => {
-            const toSend = (finalBuffer + interim).trim();
+            const toSend = (finalBuffer + interimBuffer).trim();
             finalBuffer = '';
+        interimBuffer = '';
+        waitingForReply = false;
+            interimBuffer = '';
             if (toSend) {
+              waitingForReply = true;
               try { recognition.stop(); } catch (e) {}
               sendMessage(toSend);
             }
@@ -241,7 +283,7 @@
       };
 
       recognition.onend = () => {
-        if (speakerMode && !isSpeaking && !finalBuffer) {
+        if (speakerMode && !isSpeaking && !waitingForReply && !finalBuffer) {
           setTimeout(() => {
             if (speakerMode && !isSpeaking) {
               try { recognition.start(); } catch (e) {}
@@ -253,11 +295,13 @@
 
     function speakReply(text) {
       if (!('speechSynthesis' in window)) {
+        waitingForReply = false;
         if (speakerMode && recognition) try { recognition.start(); } catch (e) {}
         return;
       }
 
       window.speechSynthesis.cancel();
+      waitingForReply = false;
       isSpeaking = true;
       setVisualState('speaking', 'Ace is speaking...');
 
@@ -284,6 +328,12 @@
 
     async function sendMessage(text) {
       if (!text) return;
+      if (!accessKey) {
+        waitingForReply = false;
+        addMsg('Enter the private access code above to talk with your personal Ace.', 'ace');
+        return;
+      }
+      waitingForReply = true;
       addMsg(text, 'user');
       history.push({ role: 'user', content: text });
       input.value = '';
@@ -293,10 +343,26 @@
       try {
         const res = await fetch(ACE_API_URL, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer ' + accessKey
+          },
           body: JSON.stringify({ messages: history })
         });
         const data = await res.json();
+        if (!res.ok) {
+          waitingForReply = false;
+          if (res.status === 401) {
+            sessionStorage.removeItem('aceAccessKey');
+            accessKey = '';
+            saveKeyButton.textContent = 'Unlock Ace';
+          }
+          loader.textContent = res.status === 401
+            ? 'That access code did not unlock Ace. Check it and try again.'
+            : (data.error || 'Ace could not answer right now. Try again in a moment.');
+          if (speakerMode && recognition) try { recognition.start(); } catch (e) {}
+          return;
+        }
         loader.remove();
 
         if (data.reply) {
@@ -304,14 +370,32 @@
           history.push({ role: 'assistant', content: data.reply });
           speakReply(data.reply);
         } else {
+          waitingForReply = false;
           loader.textContent = 'Quick hiccup—try saying that again.';
           if (speakerMode && recognition) try { recognition.start(); } catch (e) {}
         }
       } catch (e) {
-        loader.textContent = 'Waking up Ace server... give it 30 seconds and speak again.';
+        waitingForReply = false;
+        loader.textContent = 'Ace server did not respond. Check the connection and try again.';
         if (speakerMode && recognition) try { recognition.start(); } catch (e) {}
       }
     }
+
+    saveKeyButton.addEventListener('click', () => {
+      const entered = accessKeyInput.value.trim();
+      if (!entered) {
+        accessKey = '';
+        sessionStorage.removeItem('aceAccessKey');
+        saveKeyButton.textContent = 'Unlock Ace';
+        addMsg('Enter your private access code above, then tap Unlock Ace.', 'ace');
+        return;
+      }
+      accessKey = entered;
+      sessionStorage.setItem('aceAccessKey', accessKey);
+      accessKeyInput.value = '';
+      saveKeyButton.textContent = 'Unlocked';
+      addMsg('Ace is unlocked for this browser tab. You can start talking or type below.', 'ace');
+    });
 
     speakerBtn.addEventListener('click', () => {
       if (!recognition) {
