@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Ace · Personal AI</title>
+  <meta name="theme-color" content="#050608"><title>Ace · Personal AI</title>
   <link rel="apple-touch-icon" id="icon-apple">
   <link rel="icon" id="icon-fav">
   <style>
@@ -220,13 +220,51 @@
 #ace-panel #form{padding:10px;gap:7px}
 #send-btn{padding:8px 12px}
 @media(max-width:370px),(max-height:550px){#ace-panel #avatar-ring{width:58px;height:58px}#ace-panel #stage{grid-template-columns:58px minmax(0,1fr) auto;padding:6px 10px;gap:5px}#speaker-btn{padding:8px}}
+
+:root{color-scheme:dark;--gold:linear-gradient(115deg,#b58332,#f8d88d 40%,#e4b65a 72%,#ffdf99)}
+body{background:radial-gradient(ellipse at 70% 40%,#101727,#030405 70%);font-family:system-ui,sans-serif}
+#ace-panel{--panel-height:min(820px,calc(100dvh - 24px));background:#06080c;border:1px solid #353537;border-radius:26px;box-shadow:0 24px 70px #000a}
+#ace-panel header{background:#080a0ed9;border:0;padding:8px 10px}
+#ace-panel-title{font-size:19px;letter-spacing:.16em;font-weight:850;color:#ffe2a0}
+#ace-panel-title small{display:block;font-size:9px;color:#a6afbf;letter-spacing:.15em;font-weight:600}
+#ace-panel-tools button,#ace-panel #ace-drag{background:transparent;border:0;color:#d2d6de;font-size:20px}
+#ace-panel-tools #settings-btn{font-size:13px;font-weight:500;color:#f4d699}
+#ace-panel #stage{display:grid;grid-template-columns:1fr 1fr;gap:12px 8px;padding:20px 14px;background:radial-gradient(ellipse at 50% 35%,#192844 0,#0d1421 35%,transparent 72%),linear-gradient(#080a0e,#06080c);border:0}
+#ace-panel #avatar-ring{grid-column:1/-1;grid-row:1;justify-self:center;width:clamp(100px,18dvh,152px);height:auto;aspect-ratio:1;border:0;padding:3px;background:var(--gold);position:relative;box-shadow:0 0 0 6px #080c14,0 0 0 7px #ecbf633b,0 0 55px #6183ce35}
+#ace-panel #avatar-ring.listening{background:#6eeac4;box-shadow:0 0 32px #22c58e66}
+#ace-panel #avatar-ring.speaking{box-shadow:0 0 44px #f7b74977}
+#ace-panel #avatar-ring img{border:3px solid #080b12}
+#ace-panel #status-text{grid-column:1/-1;text-align:center;color:#e5e9f0;font-size:15px;font-weight:500;letter-spacing:.015em;margin:3px 0}
+#ace-panel #speaker-btn{justify-self:end;background:var(--gold);border:0;color:#100e09;padding:11px 24px;font-size:16px}
+#ace-panel #speaker-btn[aria-pressed=true]{background:#0b332d;color:#93f5d4;box-shadow:inset 0 0 0 1px #347c66}
+#ace-panel #stage button:last-child:not(#speaker-btn){grid-column:2!important;justify-self:start!important;background:#10151e!important;border:1px solid #303846!important;color:#c8d1e1!important;min-height:44px;font-size:12px!important;padding:8px 12px!important}
+#ace-panel #chat{padding:16px 14px;background:linear-gradient(#0d1118,#07090d);border-top:1px solid #1c2029;gap:14px}
+#chat .msg{padding:12px 15px;line-height:1.5;border:0}
+#chat .ace{border-radius:18px 18px 18px 4px;background:#181f2b;color:#f3f5fa}
+#chat .user{border-radius:18px 18px 4px;background:#352915;color:#ffdf9e;border:1px solid #614b26}
+#ace-panel #form{background:#10141c;border:1px solid #303743;margin:4px 10px 12px;padding:6px;border-radius:22px;align-items:center;gap:2px}
+#form #mail-open,#form #input{background:transparent;border:0;color:#f7d897;padding:6px}
+#form #input{color:white;width:0;flex:1}
+#form #send-btn,dialog button{background:var(--gold);border-radius:16px;color:#14110c}
+dialog,#wake-box,#ace-reopen{background:#0d1119;color:#f3f4fa;border:1px solid #594627;border-radius:22px}
+dialog::backdrop{background:#000c}
+#settings-form{background:transparent;gap:16px;display:flex;border:0}
+#settings-form input:not([type=checkbox]),#settings-form textarea,#settings-form select{background:#05080e;color:white;border:1px solid #333c4c;border-radius:12px;width:100%;padding:12px}
+#settings-form input[type=checkbox]{min-height:0;width:19px;height:19px;vertical-align:middle;accent-color:#ebc476}
+#settings-form small,#settings-form p{color:#b1bbce;line-height:1.5}
+#settings-form #login-info{color:#ffda93}
+#settings-form button[type=button],#settings-form button[value=cancel]{background:#202835;color:#ead6ad}
+#settings-form>div:last-child{position:sticky;bottom:0;background:#0d1119;display:flex;gap:10px;padding:10px 0}
+#settings-form>div:last-child button{flex:1}
+@media(max-height:650px){#ace-panel #stage{grid-template-columns:68px 1fr auto;padding:8px;gap:5px}#ace-panel #avatar-ring{width:60px;grid-column:1;grid-row:1/3}#ace-panel #status-text{grid-column:2/-1;font-size:13px}#ace-panel #speaker-btn{grid-column:3;grid-row:2;padding:8px 12px}#ace-panel #stage button:last-child:not(#speaker-btn){grid-row:2}}
+@media(max-width:360px){#ace-panel-title small{display:none}#ace-panel #stage{padding-inline:8px}#ace-panel #speaker-btn{padding-inline:12px}}
 </style>
 </head>
 <body>
   <section id="ace-panel" aria-labelledby="ace-panel-title">
   <header>
     <button type="button" id="ace-drag" aria-label="Move Personal Ace. Drag or use arrow keys. Home resets the position." title="Drag to move Ace">⠿</button>
-    <h1 id="ace-panel-title">Ace · Personal AI</h1>
+    <h1 id="ace-panel-title">ACE <small>PERSONAL AI</small></h1>
     <div id="ace-panel-tools">
       <button type="button" id="settings-btn">Settings</button>
       <button type="button" id="ace-minimize" aria-label="Minimize Ace" title="Minimize">−</button>
@@ -239,7 +277,7 @@
       <img id="ace-img" alt="Ace">
     </div>
     <span id="mode-badge">Standby</span>
-    <div id="status-text" role="status">Tap Live to talk with Ace</div>
+    <div id="status-text" role="status">Ready when you are</div>
     <button type="button" id="speaker-btn" aria-pressed="false">
       <span class="ace-live-bars" aria-hidden="true"><i></i><i></i><i></i></span>
       <span id="ace-live-label">Live</span>
@@ -247,7 +285,7 @@
   </div>
 
   <div id="chat" role="log" aria-live="polite">
-    <div class="msg ace">Tap Live to talk hands-free, or type a message below.</div>
+    <div class="msg ace">What’s up, Enrique?</div>
   </div>
 
   <form id="form"><button hidden id="mail-open" type="button" aria-label="Compose email">✉</button>
@@ -262,7 +300,10 @@
   <dialog id="settings">
     <form method="dialog" id="settings-form">
       <h2>Personal Ace settings</h2>
+      <p id="login-info" role="status"></p>
       <label>Access code <input id="access" name="access" type="password" autocomplete="current-password"></label>
+      <label><span><input type="checkbox" id="trust" checked> Remember this device for 90 days</span><small>Anyone using this browser can use Ace. Only enable on a private phone.</small></label>
+      <button type="button" id="forget" hidden>Forget this device</button>
       <label>What should Ace remember? <textarea id="memory" maxlength="3000" rows="5"></textarea></label>
       <label>What do you want Ace to help with? <textarea id="tasks" maxlength="1500" rows="3"></textarea></label>
       <label>Extra safeguards <textarea id="safeguards" maxlength="1000" rows="2" placeholder="For example: ask me before drafting a reply about money"></textarea></label>
@@ -276,7 +317,7 @@
       <p id="usage" aria-live="polite"></p>
       <p>Monthly plan: $10/month mentioned; subscription status not connected. No billing changes here.</p>
       <p>Gmail requires Google consent and a separate Send button. Other messages still open drafts. Task preferences are not scheduled jobs.</p>
-      <p>Memory and voice are saved in this browser. Your notes are sent to Ace when you chat. Access code lasts for this tab. Leave memory blank and save to clear it.</p>
+      <p>Memory and voice are saved in this browser. Your notes are sent to Ace when you chat. Uncheck Remember this device to keep sign-in limited to this tab. Leave memory blank and save to clear it.</p>
       <div><button value="cancel">Cancel</button> <button value="save">Save</button></div>
     </form>
   </dialog>
@@ -293,7 +334,7 @@
 <button id="connect">Connect Gmail</button><button id="deliver" disabled>Send via Gmail</button><button id="dismiss">Close</button>
 <p><a id="draft">Open in email app instead</a></p></dialog>
 <script src="./ace-voice-samples.js" defer></script>
-  <script src="./ace.js?v=wake-4" defer></script>
+  <script src="./ace.js?v=onyx-5" defer></script>
   <script src="./ace-panel.js?live=1" defer></script>
 </body>
 </html>
