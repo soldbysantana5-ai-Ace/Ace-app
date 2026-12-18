@@ -4,7 +4,7 @@ const chat = byId('chat'), form = byId('form'), input = byId('input'), mic = byI
 const dialog = byId('settings'), goSettings = byId('settings-btn');
 const storefront = location.hostname === 'www.soldbysantana.com' || location.hostname === 'soldbysantana.com';
 const endpoint = storefront ? '/api/ace-storefront/' : 'https://ace-brain.onrender.com/api/ace-personal';
-const avatar = './ace-avatar.jpg';
+const avatar = './ace-portrait.svg';
 byId('ace-img').src = byId('icon-apple').href = byId('icon-fav').href = avatar;
 goSettings.hidden = storefront;
 if (storefront) document.querySelector('h1').textContent = 'Ace · Sold by Santana';
