@@ -6,7 +6,8 @@ const storefront = location.hostname === 'www.soldbysantana.com' || location.hos
 const personalServer='https://ace-brain.onrender.com';
 const endpoint = storefront ? '/api/ace-storefront/' : 'https://ace-brain.onrender.com/api/ace-personal';
 const avatar = './ace-front.webp';
-byId('ace-img').src = byId('icon-apple').href = byId('icon-fav').href = avatar;
+byId('icon-apple').href = byId('icon-fav').href = avatar;
+byId('ace-img').src = './ace-hooded.webp';
 goSettings.hidden = storefront;
 if (storefront) document.querySelector('h1').textContent = 'Ace · Sold by Santana';
 const read = (area, key) => { try { return window[area].getItem(key) || ''; } catch { return ''; } };

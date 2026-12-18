@@ -268,6 +268,45 @@ dialog::backdrop{background:#000c}
 @media(max-height:540px){#ace-panel #avatar-ring{width:clamp(88px,24dvh,128px)}}
 @media(max-width:360px){#ace-panel-title small{display:none}#ace-panel #stage{padding-inline:8px}#ace-panel #speaker-btn{padding-inline:12px}}
 #ace-panel #stage{grid-template-columns:1fr 1fr} #ace-panel #speaker-btn{min-height:44px;grid-column:1/-1;justify-self:center} #status-text{overflow-wrap:anywhere}
+
+/* Ace portrait and dark stage */
+#stage,#ace-panel #stage{padding:2px 12px 9px;gap:5px;background:radial-gradient(ellipse at 50% 42%,#112638 0,#0c1421 42%,#06080c 77%);border:0}
+#stage #avatar-ring,#ace-panel #stage #avatar-ring{
+  display:block;grid-column:1/-1;grid-row:1;width:var(--ace-width);
+  --ace-width:min(91%,calc(51dvh * var(--ace-ratio)),390px);
+  --ace-ratio:.8; height:auto;aspect-ratio:var(--ace-ratio);max-width:100%;
+  position:relative;isolation:isolate;padding:0;border:0;border-radius:0;
+  background:transparent;box-shadow:none;transform:none;transition:none
+}
+#stage #avatar-ring img,#ace-panel #stage #avatar-ring img{
+  display:block;width:100%;height:100%;border-radius:0;border:0;object-fit:contain;
+  -webkit-mask-image:radial-gradient(ellipse 73% 68% at 50% 52%,#000 60%,#000d 76%,transparent 100%);
+  mask-image:radial-gradient(ellipse 73% 68% at 50% 52%,#000 60%,#000d 76%,transparent 100%)
+}
+#stage #avatar-ring.listening img{filter:drop-shadow(0 0 9px #55e7ea45)}
+#stage #avatar-ring.speaking img{filter:drop-shadow(0 0 10px #448eff55)}
+#stage #ace-mouth-frame{inset:0}
+#stage #ace-mouth{left:51.2%;top:53.6%;width:12.8%;height:2.6%;background:#07131c;box-shadow:inset 0 -1px #32b6d977}
+#stage #status-text{margin:2px 0;color:#b2becf;font-size:13px;line-height:1.25}
+#stage #speaker-btn{margin:1px 0 0;min-height:44px}
+#chat,#ace-panel #chat{min-height:0;padding-top:6px;padding-bottom:6px;overflow:auto;overscroll-behavior:contain;background:#080b12;border-top:1px solid #252e3b}
+#form,#ace-panel #form{background:#111a2a;border:1px solid #425576;border-radius:23px;margin-inline:10px}
+#form #input{font-size:16px}
+#form #send-btn{border-radius:16px}
+@media(max-height:560px){#stage #avatar-ring,#ace-panel #stage #avatar-ring{--ace-width:min(81%,calc(48dvh * var(--ace-ratio)),300px)}}
+@media(max-height:445px){#stage #avatar-ring,#ace-panel #stage #avatar-ring{--ace-width:min(67%,calc(35dvh * var(--ace-ratio)),215px)}}
+#ace-panel{border-color:#4c5362} #ace-panel header{border-bottom:1px solid #182233}
+/* Keep replies readable without losing the large portrait at rest. */
+:where(#ace-panel,main):has(#chat .msg.user) #stage #avatar-ring,
+:where(#ace-panel,main):has(#input:focus) #stage #avatar-ring,
+#ace-panel:has(#chat .msg.user) #stage #avatar-ring,
+#ace-panel:has(#input:focus) #stage #avatar-ring {
+  --ace-width:min(88%,calc(32dvh * var(--ace-ratio)),300px)
+}
+@media(max-height:445px){
+  :where(#ace-panel,main):has(#input:focus) #stage #avatar-ring,
+  #ace-panel:has(#input:focus) #stage #avatar-ring {--ace-width:min(62%,calc(23dvh * var(--ace-ratio)),190px)}
+}
 </style>
 </head>
 <body>
@@ -348,7 +387,7 @@ dialog::backdrop{background:#000c}
 <button id="connect">Connect Gmail</button><button id="deliver" disabled>Send via Gmail</button><button id="dismiss">Close</button>
 <p><a id="draft">Open in email app instead</a></p></dialog>
 <script src="./ace-voice-samples.js" defer></script>
-  <script src="./ace.js?v=front-voice-1" defer></script>
+  <script src="./ace.js?v=hooded-portrait-1" defer></script>
   <script src="./ace-panel.js?live=1" defer></script>
 </body>
 </html>
