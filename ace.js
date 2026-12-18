@@ -189,7 +189,7 @@ let transcript = '', prefix='', lastEnded = 0, micReady=0;
 const pause=()=>read('localStorage','ace.pause')||'3000';
 const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
 const rec = Speech ? new Speech() : null;
-let finalWords='', speechInProgress=false, finishingTurn=false;
+let finalWords='', speechInProgress=false, finishingTurn=false, voiceGuard, finishGuard, reviewReady=false;
 function mouth(on) {
   byId('avatar-ring').toggleAttribute('data-talking', on);
 }
@@ -214,7 +214,7 @@ function add(text,role) {
 }
 function schedule() {
   clearTimeout(restart);
-  if (handsFree && !active && state === 'idle' && !document.hidden) restart=setTimeout(start,Math.max(0,micReady-Date.now(),300-(Date.now()-lastEnded)));
+  if (handsFree && !reviewReady && !active && state === 'idle' && !document.hidden) restart=setTimeout(start,Math.max(0,micReady-Date.now(),300-(Date.now()-lastEnded)));
 }
 function start() {
   if (!handsFree || active || state!=='idle' || document.hidden) return;
@@ -231,8 +231,8 @@ function wakeState(on,msg){
 }
 function end(label='Live voice off') {
   if(wakeOnly)wakeState(false,'Mic off. '+label);
-  handsFree=false; halted=true;
-  clearTimeout(timer); clearTimeout(restart);
+  handsFree=false; halted=true;reviewReady=false;
+  clearTimeout(timer);clearTimeout(voiceGuard);clearTimeout(finishGuard);clearTimeout(restart);
   transcript='';
   const old=spoken; spoken=null;
   if(onlineJob){onlineJob.abort();onlineJob=null;}
@@ -243,31 +243,46 @@ function end(label='Live voice off') {
   display(request && !request.voice ? 'thinking' : 'idle',label);
 }
 function finishVoiceTurn(){
-  clearTimeout(timer);
+  clearTimeout(timer);clearTimeout(voiceGuard);clearTimeout(finishGuard);
   const captured=transcript;
   const confirmed=finalWords;
   if(!handsFree || halted || !captured)return;
   if(!confirmed || captured!==confirmed || pause()==='review'){
-    end('Check the words, then tap Send.');
+    reviewReady=true;halted=true;
+    if(active)try{rec.abort();}catch{}
+    display('idle','Check the words, then tap Send.');
     input.value=captured;
     input.focus();
     return;
   }
   void send(confirmed,true);
 }
+function requestRecognitionFinal(){
+  if(!handsFree || halted || !transcript || finishingTurn)return;
+  clearTimeout(timer);clearTimeout(voiceGuard);
+  if(!active)return finishVoiceTurn();
+  finishingTurn=true;
+  finishGuard=setTimeout(()=>{
+    if(!handsFree || halted || !finishingTurn)return;
+    // If the device never calls onend, abort the mic before entering the reply path.
+    try{rec.abort();}catch{}
+    finishVoiceTurn();
+  },1200);
+  try { rec.stop(); } catch {
+    try { rec.abort(); } catch {}
+    finishVoiceTurn();
+  }
+}
+function voicePauseMs(){ return pause()==='review'?3000:Math.max(1000,Number(pause())||3000); }
 function waitForPause(){
   clearTimeout(timer);
-  if(!handsFree || halted || speechInProgress || !transcript || finishingTurn || wakeOnly)return;
-  timer=setTimeout(()=>{
-    if(!handsFree || halted || speechInProgress || !transcript)return;
-    if(!active)return finishVoiceTurn();
-    finishingTurn=true;
-    try { rec.stop(); } catch { end('Couldn’t finish listening. Tap Live again or type.'); }
-  },pause()==='review'?3000:Math.max(1000,Number(pause())||3000));
+  if(!handsFree || halted || !transcript || finishingTurn || wakeOnly)return;
+  if(speechInProgress)return;
+  timer=setTimeout(requestRecognitionFinal,voicePauseMs());
 }
 if (rec) {
   rec.lang='en-US'; rec.continuous=true; rec.interimResults=true;
-  rec.onspeechstart=()=>{speechInProgress=true;clearTimeout(timer);};
+  rec.onspeechstart=()=>{speechInProgress=true;clearTimeout(timer);clearTimeout(voiceGuard);};
   rec.onspeechend=()=>{speechInProgress=false;waitForPause();};
   rec.onstart=()=>{ if(handsFree && !halted && state==='idle') display('listening','Listening…'); else try { rec.abort(); } catch {} };
   rec.onresult=e=>{
@@ -290,6 +305,9 @@ if (rec) {
     if (!transcript) return;
     if (/^(?:ace[,. ]+)?(?:stop talking|be quiet|shut up)[.!?]*$/i.test(finalWords)) return end();
     byId('status-text').textContent=transcript.slice(-100);
+    clearTimeout(voiceGuard);
+    // Some mobile speech engines omit speechend; wait for transcript activity to settle.
+    if(!finishingTurn)voiceGuard=setTimeout(requestRecognitionFinal,Math.max(5000,voicePauseMs()+1800));
     waitForPause();
   };
   rec.onerror=e=>{
@@ -297,7 +315,7 @@ if (rec) {
     end(e.error==='not-allowed' || e.error==='service-not-allowed' ? 'Mic access denied. Allow the mic or type below.' : 'Mic unavailable. You can still type below.');
   };
   rec.onend=()=>{
-    active=false; speechInProgress=false; lastEnded=Date.now();
+    active=false; speechInProgress=false;clearTimeout(finishGuard);lastEnded=Date.now();
     if (handsFree && !halted && transcript) {
       if(finishingTurn)return finishVoiceTurn();
       display('idle',transcript.slice(-100));
@@ -334,7 +352,7 @@ async function speakOnline(text,selection) {
     const parts=splitSpeech(text);
     async function prepare(part){
       if(controller.signal.aborted || !handsFree)return;
-      const r=await fetch(personalServer+'/api/ace-personal-voice',{method:'POST',signal:controller.signal,headers:{Authorization:'Bearer '+access,'Content-Type':'application/json'},body:JSON.stringify({voice:selection,text:part,consent:true})});
+      const r=await fetch(personalServer+'/api/ace-personal-voice',{method:'POST',signal:AbortSignal.any([controller.signal,AbortSignal.timeout(15000)]),headers:{Authorization:'Bearer '+access,'Content-Type':'application/json'},body:JSON.stringify({voice:selection,text:part,consent:true})});
       if(r.status===401)forgetAccess();
       if(!r.ok || !r.headers.get('content-type')?.startsWith('audio/'))throw new Error('Voice unavailable');
       return speakerContext.decodeAudioData(await r.arrayBuffer());
@@ -424,7 +442,7 @@ async function send(raw,voice=false) {
   const text=raw.trim().slice(0,2000);
   if (!text || request || state==='speaking') return;
   if (!storefront && !access) { end('Open Settings and enter your access code first.'); return; }
-  clearTimeout(timer); transcript=''; halted=true;
+  clearTimeout(timer);clearTimeout(voiceGuard);clearTimeout(finishGuard);transcript='';halted=true;reviewReady=false;
   if (active) try { rec.abort(); } catch {}
   if(!storefront && byId('compose') && /^(?:(?:hey )?ace[, ]+)?(?:please )?(?:(?:send|write|compose) (?:an? )?)?email(?:$|\s+(?!is\b|was\b|means\b))/i.test(text)){
     const match=text.match(/\bemail\s+(?:to )?([\w.+-]+@[\w.-]+\.[a-z]{2,})(?:\s+([\s\S]+))?$/i);
@@ -486,7 +504,7 @@ mic.addEventListener('click',()=>{
   if (request) return;
   handsFree=true; display('idle','Starting the mic…'); start();
 });
-form.addEventListener('submit',e=>{e.preventDefault(); void send(input.value);});
+form.addEventListener('submit',e=>{e.preventDefault(); void send(input.value,reviewReady && handsFree);});
 document.addEventListener('visibilitychange',()=>{ if(document.hidden && handsFree) end(); });
 window.addEventListener('pagehide',()=>end());
 

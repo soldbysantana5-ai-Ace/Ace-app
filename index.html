@@ -307,6 +307,13 @@ dialog::backdrop{background:#000c}
   :where(#ace-panel,main):has(#input:focus) #stage #avatar-ring,
   #ace-panel:has(#input:focus) #stage #avatar-ring {--ace-width:min(62%,calc(23dvh * var(--ace-ratio)),190px)}
 }
+
+/* Feathering follows the actual hood and pendant, not a rectangular image edge. */
+#stage #avatar-ring::before{content:"";position:absolute;inset:-14% -12% 9%;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 50% 42%,#1a83a94d 3%,#18507a3d 31%,transparent 68%);}
+#stage #avatar-ring img,#ace-panel #stage #avatar-ring img{-webkit-mask: url("./ace-hood-feather.svg") center / 100% 100% no-repeat;mask: url("./ace-hood-feather.svg") center / 100% 100% no-repeat;}
+#stage #avatar-ring[data-talking]{animation:ace-speech-body 2.5s ease-in-out infinite;transform-origin:50% 72%}
+@keyframes ace-speech-body{0%,100%{transform:translateY(0) rotate(0)}27%{transform:translateY(-1.5px) rotate(-.7deg)}54%{transform:translateY(-.4px) rotate(.4deg)}77%{transform:translateY(-1.2px) rotate(-.35deg)}}
+@media(prefers-reduced-motion:reduce){#stage #avatar-ring[data-talking]{animation:none}}
 </style>
 </head>
 <body>
@@ -387,7 +394,7 @@ dialog::backdrop{background:#000c}
 <button id="connect">Connect Gmail</button><button id="deliver" disabled>Send via Gmail</button><button id="dismiss">Close</button>
 <p><a id="draft">Open in email app instead</a></p></dialog>
 <script src="./ace-voice-samples.js" defer></script>
-  <script src="./ace.js?v=hooded-portrait-1" defer></script>
+  <script src="./ace.js?v=feather-voice-1" defer></script>
   <script src="./ace-panel.js?live=1" defer></script>
 </body>
 </html>
