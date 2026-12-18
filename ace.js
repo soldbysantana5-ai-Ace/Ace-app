@@ -49,7 +49,7 @@ synth?.addEventListener?.('voiceschanged',()=>voices());
 byId('voice').addEventListener('change',()=>{stopPreview();synth?.cancel();if(byId('voice-status'))byId('voice-status').textContent='';voiceDisclosure();});
 goSettings.onclick = () => {
   if (storefront) return; end();
-  byId('memory').value=notes; byId('access').value=access;
+  if(byId('pause'))byId('pause').value=pause(); byId('memory').value=notes; byId('access').value=access;
   byId('tasks').value=tasks; byId('safeguards').value=safeguards;
   if(byId('cloud-consent'))byId('cloud-consent').checked=cloudEnabled;
   if(byId('voice-status'))byId('voice-status').textContent=''; showUsage(); voices(true); dialog.showModal();
@@ -62,6 +62,7 @@ byId('settings-form').addEventListener('submit', event => {
     byId('voice-status').textContent='For live Ace voice, check “Use online speech,” or choose a device voice.';
     return;
   }
+  if(byId('pause'))save('localStorage','ace.pause',byId('pause').value);
   notes = byId('memory').value.trim().slice(0,3000);
   tasks = byId('tasks').value.trim().slice(0,1500);
   safeguards = byId('safeguards').value.trim().slice(0,1000);
@@ -100,7 +101,8 @@ byId('hear-voice').onclick=()=>{
 };
 dialog.addEventListener('close',()=>{stopPreview();synth?.cancel();});
 let history = [], handsFree = false, state = 'idle', active = false, halted = false, timer, restart, spoken, request;
-let transcript = '', lastEnded = 0;
+let transcript = '', prefix='', lastEnded = 0;
+const pause=()=>read('localStorage','ace.pause')||'2800';
 const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
 const rec = Speech ? new Speech() : null;
 function display(next,label) {
@@ -127,7 +129,7 @@ function schedule() {
 }
 function start() {
   if (!handsFree || active || state!=='idle' || document.hidden) return;
-  transcript=''; halted=false;
+  prefix=transcript; halted=false;
   try { rec.lang=recognitionLanguage(); active=true; rec.start(); } catch { active=false; end('Couldn’t start the mic. Tap again or type.'); }
 }
 function end(label='Live voice off') {
@@ -147,12 +149,18 @@ if (rec) {
   rec.onstart=()=>{ if(handsFree && !halted && state==='idle') display('listening','Listening…'); else try { rec.abort(); } catch {} };
   rec.onresult=e=>{
     if (!handsFree || halted || state!=='listening') return;
-    transcript=Array.from(e.results).map(r=>r[0].transcript).join(' ').trim();
+    transcript=(prefix+' '+Array.from(e.results).map(r=>r[0].transcript).join(' ')).trim();
     clearTimeout(timer);
     if (!transcript) return;
     if (/^(?:ace[,. ]+)?(?:stop talking|be quiet|shut up)[.!?]*$/i.test(transcript)) return end();
     byId('status-text').textContent=transcript.slice(-80);
-    timer=setTimeout(()=>{ if(handsFree && !halted && state==='listening') void send(transcript,true); },1500);
+    timer=setTimeout(()=>{
+      if(!handsFree || halted || !transcript)return;
+      if(pause()==='review'){
+        input.value=transcript; end('Check the words, then tap Send.'); input.focus();return;
+      }
+      void send(transcript,true);
+    },pause()==='review'?2800:Number(pause()));
   };
   rec.onerror=e=>{
     if(halted || !handsFree || ['aborted','no-speech'].includes(e.error)) return;
@@ -160,7 +168,7 @@ if (rec) {
   };
   rec.onend=()=>{
     active=false; lastEnded=Date.now();
-    if (handsFree && !halted && state==='listening' && transcript) { void send(transcript,true); return; }
+    if (handsFree && !halted && transcript) { display('idle',transcript.slice(-80)); schedule(); return; }
     if (state==='listening') display('idle','Waiting for speech…');
     schedule();
   };
@@ -256,6 +264,10 @@ async function send(raw,voice=false) {
   if (!storefront && !access) { end('Open Settings and enter your access code first.'); return; }
   clearTimeout(timer); transcript=''; halted=true;
   if (active) try { rec.abort(); } catch {}
+  if(!storefront && byId('compose') && /^(?:(?:hey )?ace[, ]+)?(?:please )?(?:(?:send|write|compose) (?:an? )?)?email(?:$|\s+(?!is\b|was\b|means\b))/i.test(text)){
+    const match=text.match(/\bemail\s+(?:to )?([\w.+-]+@[\w.-]+\.[a-z]{2,})(?:\s+([\s\S]+))?$/i);
+    openMail(match?.[1]||'',match?.[2]||(!match?text:''));input.value='';return;
+  }
   const action=!storefront && personalAction(raw);
   if(action){
     const [reply,label,url,detail]=action;
@@ -316,3 +328,61 @@ document.addEventListener('visibilitychange',()=>{ if(document.hidden && handsFr
 window.addEventListener('pagehide',()=>end());
 
 document.addEventListener('ace-panel-hide',()=>{ stopPreview(); end('Live voice off'); });
+
+function encodeMail(to,subject,body){
+  const b64=t=>btoa(Array.from(new TextEncoder().encode(t),x=>String.fromCharCode(x)).join(''));
+  const subjectLine=Array.from(subject).map((_,i,a)=>i%12?'':'=?UTF-8?B?'+b64(a.slice(i,i+12).join(''))+'?=').filter(Boolean).join('\r\n ');
+  return b64(['To: '+to,'Subject: '+subjectLine,'MIME-Version: 1.0','Content-Type: text/plain; charset=UTF-8','Content-Transfer-Encoding: base64','',b64(body).match(/.{1,76}/g).join('\r\n')].join('\r\n')).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+}
+let openMail;
+if(!storefront && byId('compose')){
+ const box=byId('compose'),to=byId('recipient'),subject=byId('subject'),body=byId('letter'),id=byId('google-id'),status=byId('mail-status'),connect=byId('connect'),deliver=byId('deliver'),draft=byId('draft');
+ const scope='https://www.googleapis.com/auth/gmail.send';
+ let token='',session=0,busy=false;
+ function clearAuth(){session++;token='';deliver.disabled=true;connect.disabled=false}
+ function refresh(){draft.href='mailto:'+encodeURIComponent(to.value).replace('%40','@')+'?subject='+encodeURIComponent(subject.value)+'&body='+encodeURIComponent(body.value)}
+ box.oninput=e=>{refresh();if(e.target===id)clearAuth()};
+ box.onclose=()=>{clearAuth();to.value=subject.value=body.value=''};
+ box.oncancel=e=>{if(busy)e.preventDefault()};
+ byId('dismiss').onclick=()=>{if(!busy)box.close()};
+ byId('mail-open').hidden=false;
+ byId('mail-open').onclick=()=>openMail();
+ openMail=(address='',message='')=>{
+  end('Live paused for email');clearAuth();to.value=address;subject.value='';body.value=message;
+  id.value=read('localStorage','ace.googleClient');byId('setup').open=!id.value;
+  status.textContent='Review the draft. Nothing sent.';refresh();box.showModal()
+ };
+ connect.onclick=()=>{
+  const client_id=id.value.trim();
+  if(!/^\d+-[a-z0-9-]+\.apps\.googleusercontent\.com$/i.test(client_id)){byId('setup').open=true;status.textContent='Enter your public Web client ID.';return}
+  save('localStorage','ace.googleClient',client_id);
+  if(!window.google?.accounts?.oauth2){
+    connect.disabled=true;status.textContent='Loading Google sign-in…';
+    const tag=document.createElement('script');tag.src='https://accounts.google.com/gsi/client';
+    tag.onload=()=>{connect.disabled=false;status.textContent='Tap Connect Gmail again to choose your account.'};
+    tag.onerror=()=>{connect.disabled=false;status.textContent='Google sign-in unavailable. Use the email app link.'};
+    document.head.append(tag);return
+  }
+  clearAuth();const n=session;
+  const fail=()=>{if(n===session){clearAuth();status.textContent='Gmail connection failed or canceled. Nothing sent.'}};
+  try{google.accounts.oauth2.initTokenClient({client_id,scope,include_granted_scopes:false,prompt:'select_account',error_callback:fail,callback:r=>{
+    if(n!==session||!box.open)return;
+    if(!r.access_token||!google.accounts.oauth2.hasGrantedAllScopes(r,scope))return fail();
+    token=r.access_token;deliver.disabled=false;status.textContent='Gmail connected. Check the details before sending.';
+  }}).requestAccessToken()}catch{fail()}
+ };
+ deliver.onclick=async()=>{
+  if(!token||busy)return;
+  if(!to.reportValidity()||!subject.value.trim()||!body.value.trim()){status.textContent='Enter one recipient, a subject and a message.';return}
+  if(!confirm('Send this email via Gmail to '+to.value+'?\n'+subject.value+'\n\n'+body.value))return;
+  busy=true;const bearer=token;clearAuth();
+  const controls=[connect,id,to,subject,body,byId('dismiss')];controls.forEach(el=>el.disabled=true);draft.hidden=true;
+  status.textContent='Sending…';
+  try{
+   const res=await fetch('https://gmail.googleapis.com/gmail/v1/users/me/messages/send',{method:'POST',headers:{Authorization:'Bearer '+bearer,'Content-Type':'application/json'},body:JSON.stringify({raw:encodeMail(to.value,subject.value,body.value)}),signal:AbortSignal.timeout(30000)});
+   if(res.ok&&(await res.json()).id){status.textContent='Gmail accepted your email to '+to.value+'.';to.value=subject.value=body.value='';refresh()}
+   else status.textContent='Send not confirmed. Check Gmail Sent before trying again.'
+  }catch{status.textContent='Send not confirmed. Check Gmail Sent before trying again.'}
+  finally{busy=false;controls.forEach(el=>el.disabled=false);draft.hidden=false}
+ };
+}
