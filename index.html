@@ -7,6 +7,15 @@
   <link rel="apple-touch-icon" id="icon-apple">
   <link rel="icon" id="icon-fav">
   <style>
+    dialog { margin:auto; max-height:90dvh; overflow:auto; width:min(92vw,480px); border:1px solid #d4af37; border-radius:14px; color:white; background:#1c2541; }
+    dialog::backdrop { background:#0009; }
+    #settings-form { flex-direction:column; padding:18px; }
+    #settings-form label { display:grid; gap:5px; }
+    #settings-form textarea, #settings-form select { width:100%; font:inherit; padding:9px; border-radius:8px; }
+    #settings-form p { font-size:.85rem; }
+    dialog button, #settings-btn { background:#d4af37; color:#0b132b; border:0; border-radius:8px; padding:8px; font-weight:700; }
+    [hidden] { display:none !important; }
+    input { min-width:0; }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
       background: #0b132b;
@@ -44,8 +53,8 @@
       border-bottom: 1px solid rgba(212, 175, 55, 0.2);
     }
     #avatar-ring {
-      width: 118px;
-      height: 118px;
+      width: 72px;
+      height: 72px;
       border-radius: 50%;
       padding: 4px;
       border: 3px solid #d4af37;
@@ -140,205 +149,42 @@
 <body>
   <header>
     <h1>Ace · Personal AI</h1>
-    <span id="mode-badge">Standby</span>
+    <div><span id="mode-badge">Standby</span> <button type="button" id="settings-btn">Settings</button></div>
   </header>
 
   <div id="stage">
     <div id="avatar-ring">
       <img id="ace-img" alt="Ace">
     </div>
-    <div id="status-text">Tap below for hands-free talk</div>
+    <div id="status-text" role="status">Tap below for hands-free talk</div>
     <button id="speaker-btn">📞 Start Speakerphone</button>
   </div>
 
-  <div id="chat">
+  <div id="chat" role="log" aria-live="polite">
     <div class="msg ace">Tap "Start Speakerphone" to talk hands-free, or type a message below.</div>
   </div>
 
   <form id="form">
-    <input type="text" id="input" placeholder="Or type here..." autocomplete="off">
+    <input type="text" id="input" aria-label="Your message" maxlength="2000" placeholder="Or type here..." autocomplete="off">
     <button type="submit" id="send-btn">Send</button>
   </form>
 
-  <script>
-    const ACE_AVATAR = ['https://', 'i.ibb.co/7TDgStP/image-4b87669a-1.jpg'].join('');
-    const ACE_API_URL = 'https://' + 'ace-brain' + '.onrender.com' + '/api/ace-chat';
-
-
-    document.getElementById('ace-img').src = ACE_AVATAR;
-    document.getElementById('icon-apple').href = ACE_AVATAR;
-    document.getElementById('icon-fav').href = ACE_AVATAR;
-
-    const chat = document.getElementById('chat');
-    const form = document.getElementById('form');
-    const input = document.getElementById('input');
-    const speakerBtn = document.getElementById('speaker-btn');
-    const avatarRing = document.getElementById('avatar-ring');
-    const statusText = document.getElementById('status-text');
-    const modeBadge = document.getElementById('mode-badge');
-
-    let history = [];
-    let speakerMode = false;
-    let isSpeaking = false;
-    let silenceTimer = null;
-    let finalBuffer = '';
-    const PAUSE_DELAY_MS = 2400;
-
-    function setVisualState(state, label) {
-      avatarRing.className = state;
-      statusText.textContent = label;
-      modeBadge.textContent = speakerMode ? 'Speakerphone ON' : 'Standby';
-    }
-
-    function addMsg(text, who) {
-      const div = document.createElement('div');
-      div.className = 'msg ' + who;
-      div.textContent = text;
-      chat.appendChild(div);
-      chat.scrollTop = chat.scrollHeight;
-      return div;
-    }
-
-    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-    let recognition = null;
-
-    if (SpeechRecognition) {
-      recognition = new SpeechRecognition();
-      recognition.lang = 'en-US';
-      recognition.continuous = true;
-      recognition.interimResults = true;
-
-      recognition.onstart = () => {
-        if (!isSpeaking) setVisualState('listening', 'Listening... go ahead');
-      };
-
-      recognition.onresult = (event) => {
-        if (isSpeaking) return;
-        clearTimeout(silenceTimer);
-        let interim = '';
-
-        for (let i = event.resultIndex; i < event.results.length; i++) {
-          const transcript = event.results[i][0].transcript;
-          if (event.results[i].isFinal) {
-            finalBuffer += transcript + ' ';
-          } else {
-            interim += transcript;
-          }
-        }
-
-        const liveText = (finalBuffer + interim).trim();
-        if (liveText) {
-          statusText.textContent = '"' + liveText.slice(-45) + '"';
-          silenceTimer = setTimeout(() => {
-            const toSend = (finalBuffer + interim).trim();
-            finalBuffer = '';
-            if (toSend) {
-              try { recognition.stop(); } catch (e) {}
-              sendMessage(toSend);
-            }
-          }, PAUSE_DELAY_MS);
-        }
-      };
-
-      recognition.onend = () => {
-        if (speakerMode && !isSpeaking && !finalBuffer) {
-          setTimeout(() => {
-            if (speakerMode && !isSpeaking) {
-              try { recognition.start(); } catch (e) {}
-            }
-          }, 300);
-        }
-      };
-    }
-
-    function speakReply(text) {
-      if (!('speechSynthesis' in window)) {
-        if (speakerMode && recognition) try { recognition.start(); } catch (e) {}
-        return;
-      }
-
-      window.speechSynthesis.cancel();
-      isSpeaking = true;
-      setVisualState('speaking', 'Ace is speaking...');
-
-      const utter = new SpeechSynthesisUtterance(text);
-      utter.rate = 1.02;
-
-      utter.onend = () => {
-        isSpeaking = false;
-        if (speakerMode) {
-          setVisualState('listening', 'Listening... go ahead');
-          try { recognition.start(); } catch (e) {}
-        } else {
-          setVisualState('', 'Tap below for hands-free talk');
-        }
-      };
-
-      utter.onerror = () => {
-        isSpeaking = false;
-        if (speakerMode && recognition) try { recognition.start(); } catch (e) {}
-      };
-
-      window.speechSynthesis.speak(utter);
-    }
-
-    async function sendMessage(text) {
-      if (!text) return;
-      addMsg(text, 'user');
-      history.push({ role: 'user', content: text });
-      input.value = '';
-      setVisualState('', 'Ace is thinking...');
-      const loader = addMsg('Thinking...', 'ace');
-
-      try {
-        const res = await fetch(ACE_API_URL, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ messages: history })
-        });
-        const data = await res.json();
-        loader.remove();
-
-        if (data.reply) {
-          addMsg(data.reply, 'ace');
-          history.push({ role: 'assistant', content: data.reply });
-          speakReply(data.reply);
-        } else {
-          loader.textContent = 'Quick hiccup—try saying that again.';
-          if (speakerMode && recognition) try { recognition.start(); } catch (e) {}
-        }
-      } catch (e) {
-        loader.textContent = 'Waking up Ace server... give it 30 seconds and speak again.';
-        if (speakerMode && recognition) try { recognition.start(); } catch (e) {}
-      }
-    }
-
-    speakerBtn.addEventListener('click', () => {
-      if (!recognition) {
-        alert('Voice recognition is not supported in this browser. Try Google Chrome.');
-        return;
-      }
-      speakerMode = !speakerMode;
-      if (speakerMode) {
-        speakerBtn.classList.add('active');
-        speakerBtn.textContent = '🛑 End Speakerphone';
-        finalBuffer = '';
-        try { recognition.start(); } catch (e) {}
-      } else {
-        speakerBtn.classList.remove('active');
-        speakerBtn.textContent = '📞 Start Speakerphone';
-        clearTimeout(silenceTimer);
-        window.speechSynthesis.cancel();
-        isSpeaking = false;
-        try { recognition.stop(); } catch (e) {}
-        setVisualState('', 'Speakerphone off');
-      }
-    });
-
-    form.addEventListener('submit', (e) => {
-      e.preventDefault();
-      sendMessage(input.value.trim());
-    });
-  </script>
+  <dialog id="settings">
+    <form method="dialog" id="settings-form">
+      <h2>Personal Ace settings</h2>
+      <label>Access code <input id="access" type="password" autocomplete="off"></label>
+      <label>What should Ace remember? <textarea id="memory" maxlength="3000" rows="5"></textarea></label>
+      <label>What do you want Ace to help with? <textarea id="tasks" maxlength="1500" rows="3"></textarea></label>
+      <label>Extra safeguards <textarea id="safeguards" maxlength="1000" rows="2" placeholder="For example: ask me before drafting a reply about money"></textarea></label>
+      <label>Spoken voice <select id="voice"></select></label>
+      <button type="button" id="hear-voice">Hear this voice</button>
+      <p id="usage" aria-live="polite"></p>
+      <p>Monthly plan: $10/month mentioned; subscription status not connected. No billing changes here.</p>
+      <p>Safeguards always on: Ace cannot send messages, spend money, post, or make account changes from this app. Task preferences are not scheduled jobs.</p>
+      <p>Memory and voice are saved in this browser. Your notes are sent to Ace when you chat. Access code lasts for this tab. Leave memory blank and save to clear it.</p>
+      <div><button value="cancel">Cancel</button> <button value="save">Save</button></div>
+    </form>
+  </dialog>
+  <script src="./ace.js" defer></script>
 </body>
 </html>
