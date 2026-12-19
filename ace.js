@@ -512,6 +512,16 @@ async function send(raw,voice=false) {
     chat.scrollTop=chat.scrollHeight;
     speak(reply); return;
   }
+  const localFaq=storefront ? window.SBS_MATCH_STOREFRONT_FAQ?.(text) : null;
+  if(localFaq){
+    add(text,'user'); input.value='';
+    history=[...history,{role:'user',content:text},{role:'assistant',content:localFaq}].slice(-10);
+    const bubble=add(localFaq,'ace');
+    chat.scrollTop=chat.scrollHeight;
+    display('idle','Ready when you are');
+    speak(localFaq);
+    return;
+  }
   const controller=new AbortController(), job={controller,voice};
   request=job;
   const timeout=setTimeout(()=>controller.abort(),45000);
