@@ -379,6 +379,17 @@ dialog::backdrop{background:#000c}
 #ace-window-actions button:disabled{opacity:.45}
 #ace-recent-list p{white-space:pre-wrap;overflow-wrap:anywhere}
 #ace-recent-list{max-height:240px;overflow:auto}
+#ace-protocol{border:1px solid #594627;border-radius:14px;padding:0 12px;background:#11151d}
+#ace-protocol>summary{padding:14px 2px;color:#ffe2a0;font-weight:750;cursor:pointer}
+#ace-protocol p{color:#b9c2d1;line-height:1.45}
+#ace-protocol-tools{display:flex;gap:8px;margin:10px 0}
+#ace-protocol-tools button,#ace-faq-list button{min-height:42px;padding:8px 12px;border:1px solid #594627;border-radius:10px;background:#171b25;color:#f4d699;font:inherit}
+#ace-faq-list{display:grid;gap:12px;margin:12px 0}
+.ace-faq-card{border:1px solid #303846;border-radius:12px;padding:12px;background:#0a0d13}
+.ace-faq-card h3{font-size:15px;color:#f4d699;margin-bottom:10px}
+.ace-faq-card label{margin:8px 0}
+.ace-faq-card textarea{min-height:76px;resize:vertical}
+#ace-faq-status{min-height:1.5em;color:#f4d699}
 body[data-ace-theme="midnight"] #ace-panel{background:#0c172c}
 body[data-ace-theme="midnight"] #ace-panel :is(#stage,#chat){background-color:#101e35;background-image:none}
 body[data-ace-theme="graphite"] #ace-panel{background:#1a1b20}
@@ -458,6 +469,16 @@ body[data-ace-theme="graphite"] #ace-panel :is(#stage,#chat){background-color:#2
       <label>What should Ace remember? <textarea id="memory" maxlength="3000" rows="5"></textarea></label>
       <label>What do you want Ace to help with? <textarea id="tasks" maxlength="1500" rows="3"></textarea></label>
       <label>Extra safeguards <textarea id="safeguards" maxlength="1000" rows="2" placeholder="For example: ask me before drafting a reply about money"></textarea></label>
+      <details id="ace-protocol">
+        <summary>Ace’s Protocol</summary>
+        <p>This is the storefront memory and bilingual FAQ. Changes saved here sync to Storefront Ace for visitors. The private memory for you stays separate.</p>
+        <p id="ace-faq-status" role="status">Sign in to load the FAQ editor.</p>
+        <div id="ace-protocol-tools">
+          <button type="button" id="ace-faq-add">Add FAQ</button>
+          <button type="button" id="ace-faq-save">Save &amp; sync</button>
+        </div>
+        <div id="ace-faq-list"></div>
+      </details>
       <label><span><input type="checkbox" id="keep-context"> Resume recent chats on this device</span><small>Stores the last 10 chat messages in this browser without encryption. They are sent with your next chat. Leave off on shared devices. Uncheck and save to erase the stored chat.</small></label>
       <button type="button" id="clear-context">Clear recent chat</button>
       <label>Pause before replying<select id="pause"><option value="1050" selected>Quick (about one second)</option><option value="1500">1.5 seconds</option><option value="2800">2.8 seconds</option><option value="3000">3 seconds</option><option value="4500">4.5 seconds</option><option value="review">Review transcript before sending</option></select></label>
@@ -486,7 +507,8 @@ body[data-ace-theme="graphite"] #ace-panel :is(#stage,#chat){background-color:#2
 <p><a id="draft">Open in email app instead</a></p></dialog>
 <script src="./storefront-faq.js?v=1" defer></script>
 <script src="./ace-voice-samples.js" defer></script>
-  <script src="./ace.js?v=preserve-chat-2" defer></script>
+  <script src="./ace-protocol.js?v=1" defer></script>
+  <script src="./ace.js?v=preserve-chat-3" defer></script>
   <script src="./ace-panel.js?v=spanish-header-1" defer></script>
 <script>
 (() => {
