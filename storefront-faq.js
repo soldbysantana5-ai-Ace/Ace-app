@@ -134,7 +134,7 @@
       for(const lang of ["en","es"]){
         for(const trigger of faq.triggers[lang]){
           const phrase=normalize(trigger);
-          if(q.includes(phrase)||phrase.includes(q)){
+          if(q.includes(phrase)||(q.length>=10&&phrase.includes(q))){
             const spanish=lang==="es"||/[¿¡ñáéíóú]/i.test(question)||/\b(que|como|donde|cuanto|quien|necesito|quiero|puedo|es|hay|tienen)\b/i.test(q);
             return faq.answer[spanish?"es":"en"];
           }
