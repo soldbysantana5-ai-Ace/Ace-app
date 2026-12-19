@@ -90,10 +90,10 @@ goSettings.onclick = () => {
   }
   byId('tasks').value=tasks; byId('safeguards').value=safeguards;
   if(byId('cloud-consent'))byId('cloud-consent').checked=cloudEnabled;
-  if(byId('voice-status'))byId('voice-status').textContent=''; showUsage(); voices(true); dialog.showModal();
+  if(byId('voice-status'))byId('voice-status').textContent=''; showUsage(); voices(true); void window.ACE_PROTOCOL?.load(access); dialog.showModal();
 };
 if(!storefront && byId('forget'))byId('forget').onclick=()=>{
- forgetAccess();byId('access').value='';history=[];chat.replaceChildren();dialog.close();end('Signed out. Open Settings to sign in.');
+ forgetAccess();window.ACE_PROTOCOL?.clear();byId('access').value='';history=[];chat.replaceChildren();dialog.close();end('Signed out. Open Settings to sign in.');
 };
 byId('settings-form').addEventListener('submit', async event => {
   if (event.submitter?.value !== 'save') return;
