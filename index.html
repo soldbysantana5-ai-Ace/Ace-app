@@ -116,8 +116,8 @@
       font-size: 14px;
       white-space: pre-wrap;
     }
-    .ace { background: #1c2541; align-self: flex-start; border: 1px solid rgba(212, 175, 55, 0.2); }
-    .user { background: #d4af37; color: #0b132b; font-weight: 500; align-self: flex-end; }
+    .ace { background: #282b32; align-self: flex-start; border: 1px solid #3d424b; }
+    .user { background: #80ddff; color: #092235; font-weight: 500; align-self: flex-end; }
     form {
       display: flex;
       gap: 8px;
@@ -245,12 +245,13 @@ body{background:radial-gradient(ellipse at 70% 40%,#101727,#030405 70%);font-fam
 #ace-panel #stage button:last-child:not(#speaker-btn){grid-column:2!important;justify-self:start!important;background:#10151e!important;border:1px solid #303846!important;color:#c8d1e1!important;min-height:44px;font-size:12px!important;padding:8px 12px!important}
 #ace-panel #chat{padding:16px 14px;background:linear-gradient(#0d1118,#07090d);border-top:1px solid #1c2029;gap:14px}
 #chat .msg{padding:12px 15px;line-height:1.5;border:0}
-#chat .ace{border-radius:18px 18px 18px 4px;background:#181f2b;color:#f3f5fa}
-#chat .user{border-radius:18px 18px 4px;background:#352915;color:#ffdf9e;border:1px solid #614b26}
+#chat .ace{border-radius:18px 18px 18px 4px;background:#282b32;color:#f3f5fa;border:1px solid #3d424b}
+#chat .user{border-radius:18px 18px 4px;background:linear-gradient(145deg,#c5f5ff,#69d5ff);color:#092235;border:1px solid #a2eaff;box-shadow:0 0 13px #4bdfff4d}
 #ace-panel #form{background:#10141c;border:1px solid #303743;margin:4px 10px 12px;padding:6px;border-radius:22px;align-items:center;gap:2px}
 #form #mail-open,#form #input{background:transparent;border:0;color:#f7d897;padding:6px}
 #form #input{color:white;width:0;flex:1}
-#form #send-btn,dialog button{background:var(--gold);border-radius:16px;color:#14110c}
+#form #send-btn{background:#9ae8ff;border-radius:16px;color:#092235}
+dialog button{background:var(--gold);border-radius:16px;color:#14110c}
 dialog,#wake-box,#ace-reopen{background:#0d1119;color:#f3f4fa;border:1px solid #594627;border-radius:22px}
 dialog::backdrop{background:#000c}
 #settings-form{background:transparent;gap:16px;display:flex;border:0}
