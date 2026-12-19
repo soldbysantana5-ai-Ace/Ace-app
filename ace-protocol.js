@@ -39,22 +39,24 @@
       remove.type='button';
       remove.textContent='Remove this FAQ';
       remove.setAttribute('aria-label','Remove FAQ '+(index+1));
-      remove.addEventListener('click',()=>{items=items.filter(x=>x.id!==faq.id);render();});
+      remove.addEventListener('click',()=>{items=cardItems().filter(x=>x.id!==faq.id);render();});
       card.append(remove);
       list.append(card);
     });
     setEnabled(Boolean(token));
   }
-  function currentItems(){
-    const result=[];
-    for(const card of list.querySelectorAll('.ace-faq-card')){
+  function cardItems(){
+    return [...list.querySelectorAll('.ace-faq-card')].map(card=>{
       const value=key=>card.querySelector('[data-key="'+key+'"]').value;
       const questions=key=>value(key).split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
-      const enQuestions=questions('en-questions'),esQuestions=questions('es-questions');
-      const enAnswer=value('en-answer').trim(),esAnswer=value('es-answer').trim();
-      if(!enQuestions.length||!esQuestions.length||!enAnswer||!esAnswer)throw Error('Each FAQ needs question phrases and an answer in both languages.');
-      if([...enQuestions,...esQuestions].some(q=>q.length>140)||enAnswer.length>1400||esAnswer.length>1400)throw Error('A question or answer is too long. Keep questions under 140 characters and answers under 1,400.');
-      result.push({id:card.dataset.id,en:{questions:enQuestions,answer:enAnswer},es:{questions:esQuestions,answer:esAnswer}});
+      return {id:card.dataset.id,en:{questions:questions('en-questions'),answer:value('en-answer').trim()},es:{questions:questions('es-questions'),answer:value('es-answer').trim()}};
+    });
+  }
+  function currentItems(){
+    const result=cardItems();
+    for(const faq of result){
+      if(!faq.en.questions.length||!faq.es.questions.length||!faq.en.answer||!faq.es.answer)throw Error('Each FAQ needs question phrases and an answer in both languages.');
+      if([...faq.en.questions,...faq.es.questions].some(q=>q.length>140)||faq.en.answer.length>1400||faq.es.answer.length>1400)throw Error('A question or answer is too long. Keep questions under 140 characters and answers under 1,400.');
     }
     if(result.length>20)throw Error('Ace’s Protocol can hold up to 20 FAQs.');
     return result;
@@ -92,7 +94,7 @@
       render();setStatus('Loaded '+items.length+' bilingual FAQs. Save changes to update Storefront Ace.');
     }catch(error){items=[];render();setStatus(error.message||'FAQ sync is not ready.');}
   }
-  addButton.addEventListener('click',()=>{items.push(emptyFaq());render();list.lastElementChild?.scrollIntoView({block:'nearest'});});
+  addButton.addEventListener('click',()=>{items=cardItems();items.push(emptyFaq());render();list.lastElementChild?.scrollIntoView({block:'nearest'});});
   saveButton.addEventListener('click',async()=>{
     try{await writeFaqs(currentItems(),'Saved. Storefront Ace will use these FAQs for new questions.');}
     catch(error){setStatus(error.message||'Could not sync the FAQ changes.');}
