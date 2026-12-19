@@ -3,7 +3,7 @@
  * Matched FAQs are answered in the browser before any AI request is made.
  */
 (function(){
-  const faqs=[
+  let faqs=[
     {
       id:"about-sold-by-santana",
       triggers:{en:["what is sold by santana","who is sold by santana","what does sold by santana do"],es:["que es sold by santana","quien es sold by santana","que hace sold by santana"]},
@@ -143,4 +143,21 @@
     }
     return null;
   };
+  window.SBS_SET_STOREFRONT_FAQS=function(rows){
+    if(!Array.isArray(rows))return;
+    const next=rows.filter(f=>f&&typeof f.id==='string').map(f=>({
+      id:f.id,
+      triggers:{en:Array.isArray(f.en?.questions)?f.en.questions:(f.triggers?.en||[]),es:Array.isArray(f.es?.questions)?f.es.questions:(f.triggers?.es||[])},
+      answer:{en:f.en?.answer||f.answer?.en||'',es:f.es?.answer||f.answer?.es||''}
+    })).filter(f=>f.answer.en&&f.answer.es);
+    if(!next.length)return;
+    faqs=next;
+    window.SBS_STOREFRONT_FAQS=faqs;
+  };
+  if(['www.soldbysantana.com','soldbysantana.com'].includes(location.hostname)){
+    fetch('https://ace-brain.onrender.com/api/ace-storefront/faqs',{cache:'no-store'})
+      .then(response=>response.ok?response.json():null)
+      .then(data=>{if(data&&Array.isArray(data.faqs))window.SBS_SET_STOREFRONT_FAQS(data.faqs);})
+      .catch(()=>{});
+  }
 })();
