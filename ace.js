@@ -131,11 +131,11 @@ byId('settings-form').addEventListener('submit', async event => {
   access=nextAccess;byId('access').value='';
   if(!storefront && byId('keep-context')){
     const wasEnabled=rememberChat;
-    rememberChat=!!access && byId('keep-context').checked;
+    rememberChat=byId('keep-context').checked;
     save('localStorage','ace.resume',rememberChat?'yes':'');
     if(!rememberChat)save('localStorage','ace.recent','');
-    else if(!wasEnabled)persistChat();
     else if(!history.length)resumeChat();
+    else if(!wasEnabled)persistChat();
   }
   chosenVoice=pick;
   cloudEnabled=Boolean(preset(pick) && byId('cloud-consent')?.checked);
@@ -182,7 +182,7 @@ function resumeChat(){
   if(!rememberChat || !access)return;
   try{
     const saved=JSON.parse(read('localStorage','ace.recent')||'[]');
-    if(Array.isArray(saved)&&saved.length<=10&&saved.every(m=>m&&['user','assistant'].includes(m.role)&&typeof m.content==='string'&&m.content.length<=2500))history=saved;
+    if(Array.isArray(saved)&&saved.length<=10&&saved.every(m=>m&&['user','assistant'].includes(m.role)&&typeof m.content==='string'))history=saved;
   }catch{}
 }
 resumeChat();
@@ -519,7 +519,7 @@ async function send(raw,voice=false) {
   display('thinking','Ace is thinking…');
   const loader=add('Thinking…','ace');
   try {
-    const messages=[...history,{role:'user',content:text}].slice(-11);
+    const messages=[...history.map(m=>({role:m.role,content:m.content.slice(0,2500)})).filter(m=>m.content.trim()),{role:'user',content:text}].slice(-11);
     const response=await fetch(endpoint,{method:'POST',signal:controller.signal,cache:'no-store',headers:{'Content-Type':'application/json',...(storefront?{}:{Authorization:'Bearer '+access})},body:JSON.stringify(storefront?{messages}:{messages,memory:notes,tasks,safeguards,language:conversationLanguage(),replyLanguage:conversationLanguage()==='es'?'es-MX':conversationLanguage()==='en'?'en-US':undefined})});
     if (!response.ok) throw new Error(String(response.status));
     const data=await response.json();
