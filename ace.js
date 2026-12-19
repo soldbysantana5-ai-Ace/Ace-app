@@ -55,8 +55,15 @@ function stopPreview() { if(previewAudio){previewAudio.pause();previewAudio=null
 function voiceDisclosure(){
   if(byId('cloud-disclosure'))byId('cloud-disclosure').hidden=!preset(byId('voice').value);
 }
+function selectedVoiceLocale(){
+  return preset(chosenVoice)?.lang || synth?.getVoices().find(v=>v.voiceURI===chosenVoice)?.lang || '';
+}
 function recognitionLanguage(){
-  return preset(chosenVoice)?.lang || synth?.getVoices().find(v=>v.voiceURI===chosenVoice)?.lang || 'en-US';
+  return selectedVoiceLocale() || 'en-US';
+}
+function conversationLanguage(){
+  const locale=selectedVoiceLocale().toLowerCase().split(/[-_]/)[0];
+  return locale==='es' || locale==='en' ? locale : undefined;
 }
 function voices(useSaved=false) {
   const select = byId('voice');
@@ -256,7 +263,7 @@ function schedule() {
 function start() {
   if (!handsFree || active || state!=='idle' || document.hidden) return;
   prefix=transcript; halted=false; finalWords=prefix; speechInProgress=false; finishingTurn=false;
-  try { rec.lang=recognitionLanguage(); active=true; rec.start(); } catch { active=false; end('Couldn’t start the mic. Tap again or type.'); }
+  try { rec.lang=wakeOnly?'en-US':recognitionLanguage(); active=true; rec.start(); } catch { active=false; end('Couldn’t start the mic. Tap again or type.'); }
 }
 let wakeOnly=false;
 function wakeState(on,msg){
@@ -333,13 +340,14 @@ if (rec) {
       try{rec.abort()}catch{}
       byId('ace-reopen').click();
       if(rest){input.value=rest;end('Check the words, then tap Send.');return}
-      add('Yeah, Enrique?','ace');speak('Yeah, Enrique?');return;
+      const greeting=conversationLanguage()==='es'?'¿Qué tal, Enrique?':'Yeah, Enrique?';
+      add(greeting,'ace');speak(greeting);return;
     }
     const results=Array.from(e.results);
     transcript=(prefix+' '+results.map(r=>r[0].transcript).join(' ')).trim();
     finalWords=(prefix+' '+results.filter(r=>r.isFinal).map(r=>r[0].transcript).join(' ')).trim();
     if (!transcript) return;
-    if (/^(?:ace[,. ]+)?(?:stop talking|be quiet|shut up)[.!?]*$/i.test(finalWords)) return end();
+    if (/^(?:ace[,. ]+)?(?:stop talking|be quiet|shut up|deja de hablar|silencio|cállate)[.!?]*$/i.test(finalWords)) return end();
     byId('status-text').textContent=transcript.slice(-100);
     clearTimeout(voiceGuard);
     // Some mobile speech engines omit speechend; wait for transcript activity to settle.
@@ -512,7 +520,7 @@ async function send(raw,voice=false) {
   const loader=add('Thinking…','ace');
   try {
     const messages=[...history,{role:'user',content:text}].slice(-11);
-    const response=await fetch(endpoint,{method:'POST',signal:controller.signal,cache:'no-store',headers:{'Content-Type':'application/json',...(storefront?{}:{Authorization:'Bearer '+access})},body:JSON.stringify(storefront?{messages}:{messages,memory:notes,tasks,safeguards,replyLanguage:preset(chosenVoice)?recognitionLanguage():undefined})});
+    const response=await fetch(endpoint,{method:'POST',signal:controller.signal,cache:'no-store',headers:{'Content-Type':'application/json',...(storefront?{}:{Authorization:'Bearer '+access})},body:JSON.stringify(storefront?{messages}:{messages,memory:notes,tasks,safeguards,language:conversationLanguage(),replyLanguage:conversationLanguage()==='es'?'es-MX':conversationLanguage()==='en'?'en-US':undefined})});
     if (!response.ok) throw new Error(String(response.status));
     const data=await response.json();
     if (typeof data.reply!=='string' || !data.reply.trim()) throw new Error('empty');

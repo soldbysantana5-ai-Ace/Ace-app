@@ -3,7 +3,19 @@
   const panel = byId('ace-panel'), handle = byId('ace-drag'), reopen = byId('ace-reopen');
   if (!panel || !handle || !reopen) return;
   const margin = 8;
-  let snapped = null, drag = null;
+  let snapped = null, drag = null, size = 1;
+  const smaller=byId('ace-smaller'), larger=byId('ace-larger');
+  function resize(step){
+    size=Math.min(2,Math.max(0,size+step));
+    panel.dataset.panelSize=['compact','normal','expanded'][size];
+    smaller.disabled=size===0;
+    larger.disabled=size===2;
+    fit();
+  }
+  if(smaller && larger){
+    smaller.addEventListener('click',()=>resize(-1));
+    larger.addEventListener('click',()=>resize(1));
+  }
   const viewport = () => {
     const v = window.visualViewport;
     return { left: v?.offsetLeft ?? 0, top: v?.offsetTop ?? 0, width: v?.width ?? window.innerWidth, height: v?.height ?? window.innerHeight };
