@@ -365,22 +365,34 @@ dialog::backdrop{background:#000c}
 #ace-panel[data-panel-size=compact]{width:min(430px,calc(100vw - 24px));--panel-height:min(580px,74dvh)}
 #ace-panel[data-panel-size=expanded]{width:min(720px,calc(100vw - 24px));--panel-height:min(980px,calc(100dvh - 24px))}
 @media(max-width:360px){#ace-panel > header{padding-inline:6px;gap:2px}#ace-panel header #settings-btn{font-size:12px;padding-inline:3px}}
+
+#ace-panel header .ace-menu-button{display:grid;place-items:center;width:44px;min-height:44px;padding:0;color:var(--header-gold)}
+#ace-panel header .ace-menu-button[hidden]{display:none}
+#ace-panel header #ace-drag{width:auto;min-width:44px;min-height:44px;padding:0 4px;font-size:inherit;font-weight:inherit;letter-spacing:inherit;touch-action:none;cursor:grab}
+#ace-tools-tray{padding:16px}
+.ace-tray-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.ace-tray-head h2{margin:0;color:#ffe2a0}
+#ace-tools-x{display:grid;place-items:center;min-width:44px;min-height:44px;padding:0;background:transparent;color:#ffe2a0;font-size:21px;border:0}
+.ace-shortcuts,#ace-window-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.ace-shortcuts a,#ace-window-actions button{min-height:44px;padding:9px 10px;border:1px solid #594627;border-radius:10px;background:#171b25;color:#f4d699;font:inherit;text-decoration:none;display:flex;align-items:center}
+#ace-window-actions{margin-top:14px}
+#ace-window-actions button:disabled{opacity:.45}
+#ace-recent-list p{white-space:pre-wrap;overflow-wrap:anywhere}
+#ace-recent-list{max-height:240px;overflow:auto}
+body[data-ace-theme="midnight"] #ace-panel{background:#0c172c}
+body[data-ace-theme="midnight"] #ace-panel :is(#stage,#chat){background-color:#101e35;background-image:none}
+body[data-ace-theme="graphite"] #ace-panel{background:#1a1b20}
+body[data-ace-theme="graphite"] #ace-panel :is(#stage,#chat){background-color:#25262d;background-image:none}
 </style>
 </head>
 <body>
   <section id="ace-panel" aria-labelledby="ace-panel-title">
   <header>
     <div id="ace-panel-left">
-      <button type="button" id="settings-btn">Settings</button>
-      <button type="button" id="ace-drag" aria-label="Move Personal Ace. Drag or use arrow keys. Home resets the position." title="Drag to move Ace">⠿</button>
+      <button type="button" id="settings-btn" class="ace-menu-button" aria-label="Settings" aria-haspopup="dialog" aria-controls="settings"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor"><circle cx="8" cy="5" r="1.6"/><circle cx="16" cy="5" r="1.6"/><circle cx="8" cy="12" r="1.6"/><circle cx="16" cy="12" r="1.6"/><circle cx="8" cy="19" r="1.6"/><circle cx="16" cy="19" r="1.6"/></svg></button>
     </div>
-    <h1 id="ace-panel-title">ACE <small>PERSONAL AI</small></h1>
-    <div id="ace-panel-tools" role="group" aria-label="Ace window controls">
-      <button type="button" id="ace-smaller" aria-label="Make Ace smaller" title="Smaller">↙</button>
-      <button type="button" id="ace-larger" aria-label="Make Ace bigger" title="Bigger">↗</button>
-      <button type="button" id="ace-minimize" aria-label="Minimize Ace" title="Minimize">−</button>
-      <button type="button" id="ace-close" aria-label="Close Ace panel" title="Close">×</button>
-    </div>
+    <h1 id="ace-panel-title"><button type="button" id="ace-drag" aria-label="ACE. Drag or use arrow keys to move. Home resets position." title="Drag to move Ace">ACE</button></h1>
+    <div id="ace-panel-tools"><button type="button" id="ace-open-tools" class="ace-menu-button" aria-label="Tools" aria-haspopup="dialog" aria-controls="ace-tools-tray"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor"><circle cx="8" cy="5" r="1.6"/><circle cx="16" cy="5" r="1.6"/><circle cx="8" cy="12" r="1.6"/><circle cx="16" cy="12" r="1.6"/><circle cx="8" cy="19" r="1.6"/><circle cx="16" cy="19" r="1.6"/></svg></button></div>
   </header>
 
   <div id="stage">
@@ -410,9 +422,31 @@ dialog::backdrop{background:#000c}
   <button type="button" id="ace-reopen" aria-controls="ace-panel" hidden>Open Ace</button>
 
   <aside id="wake-box" hidden><img src="./ace-front.webp" alt="Ace"><button type="button" id="wake-btn" aria-pressed="false">Enable Hey Ace</button><p id="wake-info" role="status">Mic off. Keep this tab visible. Your browser may process speech online.</p></aside>
-  <dialog id="settings">
+  <dialog id="ace-tools-tray" aria-labelledby="ace-tools-title">
+    <div class="ace-tray-head"><h2 id="ace-tools-title">Tools</h2><button type="button" id="ace-tools-x" aria-label="Close Tools">×</button></div>
+    <div class="ace-shortcuts">
+      <a href="https://www.soldbysantana.com/seller-view/" target="_blank" rel="noopener noreferrer">Seller View</a>
+      <a href="https://www.soldbysantana.com/build-my-ad/" target="_blank" rel="noopener noreferrer">Build an Ad</a>
+      <a href="https://www.soldbysantana.com/member/ad-builder/" target="_blank" rel="noopener noreferrer">Build a Commercial</a>
+      <a href="https://www.soldbysantana.com/talk/" target="_blank" rel="noopener noreferrer">English &amp; Spanish Translator</a>
+      <a href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">ChatGPT</a>
+      <a href="https://chatgpt.com/dots?id=a3fd890c811686effb38ec98b94534bd1a7232d1528975d258fcb5a266775f66~6b109f3b2e2483ea89a2b34f4999c839" target="_blank" rel="noopener noreferrer">Talk to Ace</a>
+      <a href="https://www.facebook.com/" target="_blank" rel="noopener noreferrer">Facebook</a>
+      <a href="https://open.spotify.com/" target="_blank" rel="noopener noreferrer">Spotify</a>
+      <a href="https://suno.com/" target="_blank" rel="noopener noreferrer">Suno</a>
+    </div>
+    <div id="ace-window-actions" role="group" aria-label="Ace window controls">
+      <button type="button" id="ace-smaller" aria-label="Make Ace smaller" title="Smaller">Smaller</button>
+      <button type="button" id="ace-larger" aria-label="Make Ace bigger" title="Bigger">Bigger</button>
+      <button type="button" id="ace-minimize" aria-label="Minimize Ace" title="Minimize">Minimize</button>
+      <button type="button" id="ace-close" aria-label="Close Ace panel" title="Close">Close Ace</button>
+    </div>
+  </dialog>
+  <dialog id="settings" aria-labelledby="ace-settings-title">
     <form method="dialog" id="settings-form">
-      <h2>Personal Ace settings</h2>
+      <h2 id="ace-settings-title">Personal Ace settings</h2>
+      <label>Background <select id="ace-theme-choice"><option value="original">Original dark</option><option value="midnight">Midnight blue</option><option value="graphite">Graphite</option></select></label>
+      <details id="ace-recent-settings"><summary>Recent chats</summary><p>Shows the recent messages loaded on this device.</p><div id="ace-recent-list"></div></details>
       <button hidden id="mail-open" type="button"><span aria-hidden="true">✉</span> Compose email</button>
       <p id="login-info" role="status"></p>
       <details id="ace-signin-options">
@@ -432,7 +466,7 @@ dialog::backdrop{background:#000c}
       <button type="button" id="hear-voice">Hear this voice</button>
       <p id="voice-status" role="status"></p>
       <p id="usage" aria-live="polite"></p>
-      <p>Monthly plan: $10/month mentioned; subscription status not connected. No billing changes here.</p>
+      <p>This app does not show your OpenAI credit balance. Check <a href="https://platform.openai.com/settings/organization/billing/overview" target="_blank" rel="noopener noreferrer">OpenAI API billing</a> for actual charges and prepaid credit.</p>
       <p>Gmail requires Google consent and a separate Send button. Other messages still open drafts. Task preferences are not scheduled jobs.</p>
       <p>Memory and voice are saved in this browser. Your notes are sent to Ace when you chat. Uncheck Remember this device to keep sign-in limited to this tab. Leave memory blank and save to clear it.</p>
       <div><button value="cancel">Cancel</button> <button value="save">Save</button></div>
@@ -453,5 +487,48 @@ dialog::backdrop{background:#000c}
 <script src="./ace-voice-samples.js" defer></script>
   <script src="./ace.js?v=spanish-header-1" defer></script>
   <script src="./ace-panel.js?v=spanish-header-1" defer></script>
+<script>
+(() => {
+  const b = id => document.getElementById(id);
+  if (['soldbysantana.com','www.soldbysantana.com'].includes(location.hostname)) {
+    b('ace-open-tools').hidden = true;
+    return;
+  }
+  const tray=b('ace-tools-tray'), tools=b('ace-open-tools'), settings=b('settings');
+  const theme=b('ace-theme-choice'), recent=b('ace-recent-list'), allowed=['original','midnight','graphite'];
+  const savedTheme=() => { try {return localStorage.getItem('ace.appearance.theme')} catch {return null} };
+  const applyTheme=value=>{document.body.dataset.aceTheme=allowed.includes(value)?value:'original'};
+  applyTheme(savedTheme());
+  tools.addEventListener('click',()=>{
+    if (b('speaker-btn').getAttribute('aria-pressed')==='true') b('speaker-btn').click();
+    tray.showModal();
+    b('ace-tools-x').focus();
+  });
+  b('ace-tools-x').addEventListener('click',()=>tray.close());
+  for(const id of ['ace-smaller','ace-larger','ace-minimize','ace-close']) {
+    b(id).addEventListener('click',()=>tray.close());
+  }
+  b('settings-btn').addEventListener('click',()=>{
+    theme.value=document.body.dataset.aceTheme;
+    recent.replaceChildren();
+    const bubbles=[...b('chat').querySelectorAll('.msg')].slice(-10);
+    const items=bubbles.length>1||bubbles.some(x=>x.classList.contains('user'))?bubbles:[];
+    for(const line of items){
+      const p=document.createElement('p'), name=document.createElement('strong');
+      name.textContent=line.classList.contains('user')?'You: ':'Ace: ';
+      p.append(name,document.createTextNode(line.textContent));
+      recent.append(p);
+    }
+    if(!items.length)recent.textContent='No recent messages are loaded.';
+    b('ace-recent-settings').open=false;
+  });
+  b('clear-context').addEventListener('click',()=>{recent.textContent='No recent messages are loaded.';});
+  b('settings-form').addEventListener('submit',e=>{
+    if(e.submitter?.value!=='save')return;
+    applyTheme(theme.value);
+    try {localStorage.setItem('ace.appearance.theme',theme.value)} catch {}
+  });
+})();
+</script>
 </body>
 </html>
