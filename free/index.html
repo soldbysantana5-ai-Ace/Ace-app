@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="connect-src 'self' blob: https://huggingface.co https://*.huggingface.co https://*.hf.co; worker-src 'self' blob:; object-src 'none'; base-uri 'none'">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+  <meta name="theme-color" content="#060a13">
+  <meta name="apple-mobile-web-app-title" content="Ace Free">
+  <meta name="description" content="Chat, draft and translate with Ace Free. Your AI runs in this browser with no account or paid API.">
+  <meta name="referrer" content="no-referrer">
+  <title>Ace Free</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="apple-touch-icon" href="./icon-180.png">
+  <link rel="icon" href="./icon-192.png">
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" stroke="none" d="M16 1C11 8 2 11 2 18a7 7 0 0 0 12.6 4.2C14 26 12 28 10 30h12c-2-2-4-4-4.6-7.8A7 7 0 0 0 30 18c0-7-9-10-14-17Z"/><path stroke="#060a13" stroke-width="2.4" d="m11 19 5-9 5 9m-8-3h6"/></svg>
+      ACE <span>FREE</span>
+    </div>
+    <nav aria-label="App controls">
+      <button id="new" hidden title="New chat" aria-label="New chat">
+        <svg viewBox="0 0 24 24"><path d="M12 5H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7M10 14l.5-3L19 2.5a1.8 1.8 0 0 1 2.5 2.5L13 13.5Z"/></svg>
+        <span>New chat</span>
+      </button>
+      <button id="install" aria-label="Install Ace">
+        <svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
+        <span>Install Ace</span>
+      </button>
+      <button id="about" aria-label="About Ace" title="About Ace">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 16v-5m0-3v.2"/></svg>
+      </button>
+    </nav>
+  </header>
+  <main>
+    <section id="welcome" aria-labelledby="hello">
+      <img class="portrait" alt="" src="./ace.webp" width="512" height="512">
+      <h1 id="hello">Hey, I’m <span>Ace.</span></h1>
+      <p>What are we working on today?</p>
+      <div id="suggestions">
+        <button data-text="Write a short, friendly listing for a used bike in good condition.">
+          <svg viewBox="0 0 24 24"><path d="m15.5 5.5 3 3M4 20l4-1L21 6l-3-3L5 16Z"/></svg>Write a listing
+        </button>
+        <button data-text="Translate to Spanish: Hi! Is this still available? I can pick it up today.">
+          <svg viewBox="0 0 24 24"><path d="M2 6h12M8 3v3m3 0C10 11 7 14 3 16m2-7c1 3 3 5 6 6m1 6 5-12 5 12m-8-4h6"/></svg>Translate
+        </button>
+        <button data-text="Give me three creative ways to promote a small local business for free.">
+          <svg viewBox="0 0 24 24"><path d="m10 4 2.4 6.6L19 13l-6.6 2.4L10 22l-2.4-6.6L1 13l6.6-2.4ZM19 2v6m-3-3h6"/></svg>Brainstorm
+        </button>
+      </div>
+    </section>
+    <section id="chat" role="log" aria-label="Conversation" aria-live="polite" hidden></section>
+    <div id="dock">
+      <p id="alert" role="alert" hidden></p>
+      <form id="composer">
+        <textarea rows="1" id="input" placeholder="Ask Ace anything…" aria-label="Message Ace" maxlength="1500" enterkeyhint="send"></textarea>
+        <button id="send" type="submit" aria-label="Send message" disabled>
+          <svg viewBox="0 0 24 24"><path d="M12 20V4m-7 7 7-7 7 7"/></svg>
+        </button>
+        <button id="stop" type="button" aria-label="Stop reply" hidden><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1" fill="currentColor"/></svg></button>
+      </form>
+      <p id="note"><svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg> <span id="privacy">On-device AI · No account needed</span></p>
+    </div>
+  </main>
+  <dialog id="download" aria-labelledby="download-title">
+    <h2 id="download-title">Get Ace ready</h2>
+    <p id="explain">Ace needs about 450 MB for its AI model and software. Wi-Fi is best. Your browser saves the download for next time.</p>
+    <progress id="progress" max="1" hidden aria-label="Download progress"></progress>
+    <p id="status" role="status">Your messages stay on this device. There’s no charge per reply.</p>
+    <div class="actions"><button id="cancel">Cancel</button><button class="primary" id="start">Download &amp; chat</button></div>
+  </dialog>
+  <dialog id="instructions" aria-labelledby="how">
+    <h2 id="how">Install Ace</h2>
+    <p id="install-help"></p>
+    <p>Open Ace from its new icon. Your browser may ask you to download the model again in the installed app.</p>
+    <form method="dialog" class="actions"><button class="primary">Got it</button></form>
+  </dialog>
+  <dialog id="info" aria-labelledby="info-title">
+    <h2 id="info-title">About Ace Free</h2>
+    <p>Ace runs a small AI model, Qwen2.5 0.5B, on this device. It can draft, brainstorm and translate. It can make mistakes and can’t look things up online.</p>
+    <p>The first download comes from Hugging Face and this site. Ace keeps the model in your browser. It uses your last few messages for context and clears the chat when you reload.</p>
+    <p>This edition is separate from Personal Ace. It has no access code, cloud chat, saved notes or email tools.</p>
+    <p id="storage" role="status"></p>
+    <form class="actions" method="dialog"><button type="button" id="remove" hidden>Remove model</button><button class="primary">Close</button></form>
+  </dialog>
+  <dialog id="reset" aria-labelledby="reset-title">
+    <h2 id="reset-title">Clear this chat?</h2>
+    <p>You’ll start a new conversation. The AI model stays on this device.</p>
+    <form method="dialog" class="actions"><button value="cancel">Cancel</button><button value="clear" class="primary">New chat</button></form>
+  </dialog>
+  <noscript>Turn on JavaScript to run Ace in this browser.</noscript>
+</body>
+</html>
