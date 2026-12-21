@@ -10,7 +10,7 @@ byId('icon-fav').href = avatar;
 if (storefront) byId('icon-apple').href = avatar;
 const personalPlaybackRate = 1.2;
 const requestMessageLimit = storefront ? 11 : 6;
-byId('ace-img').src = './ace-hooded.webp';
+byId('ace-img').src = './ace-hooded-gold.webp';
 goSettings.hidden = storefront;
 if (storefront) document.querySelector('h1').textContent = 'Ace · Sold by Santana';
 const read = (area, key) => { try { return window[area].getItem(key) || ''; } catch { return ''; } };
