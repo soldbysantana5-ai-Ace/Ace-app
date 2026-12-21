@@ -9,6 +9,7 @@ const avatar = './ace-front.webp';
 byId('icon-fav').href = avatar;
 if (storefront) byId('icon-apple').href = avatar;
 const personalPlaybackRate = 1.2;
+const onlineVoicePlaybackRate = 1;
 const requestMessageLimit = storefront ? 11 : 6;
 byId('ace-img').src = './ace-hooded-gold.webp';
 goSettings.hidden = storefront;
@@ -157,7 +158,7 @@ byId('hear-voice').onclick=()=>{
     const source=window.ACE_VOICE_SAMPLES?.[selection];
     if(!source){status.textContent='Refresh the page to reload the voice samples.';return;}
     const audio=new Audio(source);
-    audio.playbackRate=personalPlaybackRate;
+    audio.playbackRate=onlineVoicePlaybackRate;
     previewAudio=audio; status.textContent='Playing '+fixed.label+'…';
     audio.onended=()=>{if(previewAudio===audio){previewAudio=null;status.textContent='';}};
     const fail=()=>{if(previewAudio===audio){previewAudio=null;status.textContent='Preview unavailable. Try again.';}};
@@ -216,7 +217,7 @@ function followAudio(context,buffer){
   if(!window.requestAnimationFrame || !buffer?.getChannelData || !buffer.sampleRate)return;
   const channel=buffer.getChannelData(0), rate=buffer.sampleRate, start=context.currentTime;
   const tick=()=>{
-    const offset=Math.max(0,Math.floor((context.currentTime-start)*rate*personalPlaybackRate));
+    const offset=Math.max(0,Math.floor((context.currentTime-start)*rate*onlineVoicePlaybackRate));
     if(!handsFree || context.state!=='running' || offset>=channel.length){stopMouth();return;}
     const end=Math.min(channel.length,offset+Math.floor(rate*.026));
     const step=Math.max(1,Math.floor((end-offset)/64));let power=0,n=0;
@@ -355,7 +356,8 @@ if (rec) {
     byId('status-text').textContent=transcript.slice(-100);
     clearTimeout(voiceGuard);
     // Some mobile speech engines omit speechend; wait for transcript activity to settle.
-    if(!finishingTurn)voiceGuard=setTimeout(requestRecognitionFinal,(finalWords && transcript===finalWords ? Math.max(1600,voicePauseMs()+400) : Math.max(4200,voicePauseMs()+1500)));
+    const finalGuardMs=!storefront && pause()!=='review' ? voicePauseMs()+150 : Math.max(1600,voicePauseMs()+400);
+    if(!finishingTurn)voiceGuard=setTimeout(requestRecognitionFinal,(finalWords && transcript===finalWords ? finalGuardMs : Math.max(4200,voicePauseMs()+1500)));
     waitForPause();
   };
   rec.onerror=e=>{
@@ -413,7 +415,7 @@ async function speakOnline(text,selection) {
       if(i+1<parts.length)pending=queue(parts[i+1]);
       if(controller.signal.aborted || !handsFree)return;
       const source=speakerContext.createBufferSource();
-      source.playbackRate.value=personalPlaybackRate;
+      source.playbackRate.value=onlineVoicePlaybackRate;
       onlineSource=source;source.buffer=buffer;source.connect(speakerContext.destination);
       try {await new Promise((resolve,reject)=>{source.onended=resolve;try{source.start();mouth(speakerContext.state==='running');followAudio(speakerContext,buffer);}catch(error){reject(error);}});}
       finally{if(onlineSource===source){onlineSource=null;mouth(false);}source.disconnect();}
