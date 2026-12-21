@@ -379,12 +379,21 @@ dialog::backdrop{background:#000c}
 #ace-panel header .ace-menu-button{display:grid;place-items:center;width:44px;min-height:44px;padding:0;color:var(--header-gold)}
 #ace-panel header .ace-menu-button[hidden]{display:none}
 #ace-panel header #ace-drag{width:auto;min-width:44px;min-height:44px;padding:0 4px;font-size:inherit;font-weight:inherit;letter-spacing:inherit;touch-action:none;cursor:grab}
+#ace-phone-panel{width:min(480px,calc(100vw - 28px));max-height:90dvh;overflow:auto;padding:18px;color:#f5e6bf;background:#111825;border:1px solid #b58d37;border-radius:16px}
+#ace-phone-panel::backdrop{background:rgba(0,0,0,.75)}
+#ace-phone-panel h2{color:#d4af37}
+#ace-phone-panel form,#ace-phone-panel label{display:grid;gap:7px}
+#ace-phone-panel form{gap:12px}
+#ace-phone-panel input,#ace-phone-panel select,#ace-phone-panel textarea{box-sizing:border-box;width:100%;padding:10px;background:#202a39;color:#fff;border:1px solid #6d7788;border-radius:8px;font:inherit}
+#ace-phone-panel button{min-height:44px;padding:9px 12px;margin:6px 4px 4px 0;background:#d4af37;color:#0b1425;border:0;border-radius:8px;font-weight:700}
+#ace-phone-panel button:disabled{opacity:.45}
+#ace-phone-review{white-space:pre-wrap;overflow-wrap:anywhere;border:1px solid #6e5a33;border-radius:8px;padding:10px}
 #ace-tools-tray{padding:16px}
 .ace-tray-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
 .ace-tray-head h2{margin:0;color:#ffe2a0}
 #ace-tools-x{display:grid;place-items:center;min-width:44px;min-height:44px;padding:0;background:transparent;color:#ffe2a0;font-size:21px;border:0}
 .ace-shortcuts,#ace-window-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.ace-shortcuts a,#ace-window-actions button{min-height:44px;padding:9px 10px;border:1px solid #594627;border-radius:10px;background:#171b25;color:#f4d699;font:inherit;text-decoration:none;display:flex;align-items:center}
+.ace-shortcuts a,.ace-shortcuts button,#ace-window-actions button{min-height:44px;padding:9px 10px;border:1px solid #594627;border-radius:10px;background:#171b25;color:#f4d699;font:inherit;text-decoration:none;display:flex;align-items:center}
 #ace-window-actions{margin-top:14px}
 #ace-window-actions button:disabled{opacity:.45}
 #ace-recent-list p{white-space:pre-wrap;overflow-wrap:anywhere}
@@ -455,6 +464,7 @@ body[data-ace-theme="graphite"] #ace-panel :is(#stage,#chat){background-color:#2
       <a href="https://www.facebook.com/" target="_blank" rel="noopener noreferrer">Facebook</a>
       <a href="https://open.spotify.com/" target="_blank" rel="noopener noreferrer">Spotify</a>
       <a href="https://suno.com/" target="_blank" rel="noopener noreferrer">Suno</a>
+      <button type="button" id="ace-phone-open">Calls &amp; Texts</button>
     </div>
     <div id="ace-window-actions" role="group" aria-label="Ace window controls">
       <button type="button" id="ace-smaller" aria-label="Make Ace smaller" title="Smaller">Smaller</button>
@@ -462,6 +472,26 @@ body[data-ace-theme="graphite"] #ace-panel :is(#stage,#chat){background-color:#2
       <button type="button" id="ace-minimize" aria-label="Minimize Ace" title="Minimize">Minimize</button>
       <button type="button" id="ace-close" aria-label="Close Ace panel" title="Close">Close Ace</button>
     </div>
+  </dialog>
+  <dialog id="ace-phone-panel" aria-labelledby="ace-phone-title">
+    <h2 id="ace-phone-title">Ace · Phone &amp; SMS</h2>
+    <p>Personal Ace only. Every call or text needs your approval. The bridge remains disabled until you configure its private credentials.</p>
+    <form id="ace-phone-form">
+      <label>Action <select id="ace-phone-action"><option value="sms">Send text</option><option value="call">Make call</option></select></label>
+      <label>Recipient name <input id="ace-phone-name" required maxlength="120" autocomplete="off"></label>
+      <label>Phone number, including country code <input id="ace-phone-number" type="tel" required placeholder="+1…" autocomplete="off"></label>
+      <label><span id="ace-phone-content-label">Exact text message</span><textarea id="ace-phone-content" required rows="4" maxlength="1000"></textarea></label>
+      <label>Private phone action token <input id="ace-phone-action-token" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" required></label>
+      <p><small>Enter your token only inside this private app, never in chat. It is not saved and must be configured to match Supabase Secrets.</small></p>
+      <button id="ace-phone-review-button" type="submit">Review request</button>
+    </form>
+    <section id="ace-phone-confirm" hidden>
+      <div id="ace-phone-review" aria-live="polite"></div>
+      <button type="button" id="ace-phone-send" disabled>Confirm action</button>
+      <button type="button" id="ace-phone-cancel">Edit / cancel</button>
+    </section>
+    <p id="ace-phone-status" role="status" aria-live="polite"></p>
+    <button type="button" id="ace-phone-close">Close</button>
   </dialog>
   <dialog id="settings" aria-labelledby="ace-settings-title">
     <form method="dialog" id="settings-form">
@@ -520,6 +550,7 @@ body[data-ace-theme="graphite"] #ace-panel :is(#stage,#chat){background-color:#2
   <script src="./ace-protocol.js?v=1" defer></script>
   <script src="./ace.js?v=personal-voice-1" defer></script>
   <script src="./ace-panel.js?v=spanish-header-1" defer></script>
+  <script src="./ace-phone.js?v=1" defer></script>
 <script>
 (() => {
   const b = id => document.getElementById(id);
