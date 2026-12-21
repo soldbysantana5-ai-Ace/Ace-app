@@ -475,14 +475,12 @@ body[data-ace-theme="graphite"] #ace-panel :is(#stage,#chat){background-color:#2
   </dialog>
   <dialog id="ace-phone-panel" aria-labelledby="ace-phone-title">
     <h2 id="ace-phone-title">Ace · Phone &amp; SMS</h2>
-    <p>Personal Ace only. Every call or text needs your approval. The bridge remains disabled until you configure its private credentials.</p>
+    <p>Personal Ace only. Review the recipient and message, then open your Android messaging app or dialer. You make the final send or call. No phone bridge or secret required.</p>
     <form id="ace-phone-form">
       <label>Action <select id="ace-phone-action"><option value="sms">Send text</option><option value="call">Make call</option></select></label>
       <label>Recipient name <input id="ace-phone-name" required maxlength="120" autocomplete="off"></label>
       <label>Phone number, including country code <input id="ace-phone-number" type="tel" required placeholder="+1…" autocomplete="off"></label>
       <label><span id="ace-phone-content-label">Exact text message</span><textarea id="ace-phone-content" required rows="4" maxlength="1000"></textarea></label>
-      <label>Private phone action token <input id="ace-phone-action-token" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" required></label>
-      <p><small>Enter your token only inside this private app, never in chat. It is not saved and must be configured to match Supabase Secrets.</small></p>
       <button id="ace-phone-review-button" type="submit">Review request</button>
     </form>
     <section id="ace-phone-confirm" hidden>
