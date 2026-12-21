@@ -521,10 +521,25 @@ async function send(raw,voice=false) {
   if(localFaq){
     add(text,'user'); input.value='';
     history=[...history,{role:'user',content:text},{role:'assistant',content:localFaq}].slice(-10);
-    const bubble=add(localFaq,'ace');
+    persistChat();
+    add(localFaq,'ace');
     chat.scrollTop=chat.scrollHeight;
     display('idle','Ready when you are');
     speak(localFaq);
+    return;
+  }
+  if(storefront){
+    const language=conversationLanguage();
+    const reply=language==='es'
+      ? 'No tengo esa respuesta en la información guardada del sitio. Escríbele a Santana por SoldBySantana.com y él te lo confirma.'
+      : 'I don’t have that answer in the site’s saved information. Message Santana through SoldBySantana.com and he can confirm it.';
+    add(text,'user'); input.value='';
+    history=[...history,{role:'user',content:text},{role:'assistant',content:reply}].slice(-10);
+    persistChat();
+    add(reply,'ace');
+    chat.scrollTop=chat.scrollHeight;
+    display('idle','Ready when you are');
+    speak(reply);
     return;
   }
   const controller=new AbortController(), job={controller,voice};
