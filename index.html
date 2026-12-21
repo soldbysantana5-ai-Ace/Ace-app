@@ -6,6 +6,16 @@
   <meta name="theme-color" content="#050608"><title>Ace · Personal AI</title>
   <link rel="apple-touch-icon" id="icon-apple">
   <link rel="icon" id="icon-fav">
+  <script>
+    if (!['soldbysantana.com', 'www.soldbysantana.com'].includes(location.hostname)) {
+      document.querySelector('meta[name="theme-color"]').content = '#0b0f19';
+      document.getElementById('icon-apple').href = './ace-icon-192.png';
+      const manifest = document.createElement('link');
+      manifest.rel = 'manifest';
+      manifest.href = './manifest.json';
+      document.head.append(manifest);
+    }
+  </script>
   <style>
     dialog { margin:auto; max-height:90dvh; overflow:auto; width:min(92vw,480px); border:1px solid #d4af37; border-radius:14px; color:white; background:#1c2541; }
     dialog::backdrop { background:#0009; }
@@ -508,7 +518,7 @@ body[data-ace-theme="graphite"] #ace-panel :is(#stage,#chat){background-color:#2
 <script src="./storefront-faq.js?v=2" defer></script>
 <script src="./ace-voice-samples.js" defer></script>
   <script src="./ace-protocol.js?v=1" defer></script>
-  <script src="./ace.js?v=preserve-chat-3" defer></script>
+  <script src="./ace.js?v=personal-pwa-1" defer></script>
   <script src="./ace-panel.js?v=spanish-header-1" defer></script>
 <script>
 (() => {

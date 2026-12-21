@@ -6,7 +6,10 @@ const storefront = location.hostname === 'www.soldbysantana.com' || location.hos
 const personalServer='https://ace-brain.onrender.com';
 const endpoint = storefront ? '/api/ace-storefront/' : 'https://ace-brain.onrender.com/api/ace-personal';
 const avatar = './ace-front.webp';
-byId('icon-apple').href = byId('icon-fav').href = avatar;
+byId('icon-fav').href = avatar;
+if (storefront) byId('icon-apple').href = avatar;
+const personalPlaybackRate = 1.2;
+const requestMessageLimit = storefront ? 11 : 6;
 byId('ace-img').src = './ace-hooded.webp';
 goSettings.hidden = storefront;
 if (storefront) document.querySelector('h1').textContent = 'Ace · Sold by Santana';
@@ -154,6 +157,7 @@ byId('hear-voice').onclick=()=>{
     const source=window.ACE_VOICE_SAMPLES?.[selection];
     if(!source){status.textContent='Refresh the page to reload the voice samples.';return;}
     const audio=new Audio(source);
+    audio.playbackRate=personalPlaybackRate;
     previewAudio=audio; status.textContent='Playing '+fixed.label+'…';
     audio.onended=()=>{if(previewAudio===audio){previewAudio=null;status.textContent='';}};
     const fail=()=>{if(previewAudio===audio){previewAudio=null;status.textContent='Preview unavailable. Try again.';}};
@@ -165,7 +169,7 @@ byId('hear-voice').onclick=()=>{
   const v=synth.getVoices().find(v=>v.voiceURI===selection);
   if(selection && !v){status.textContent='This device voice was not found.';return;}
   const demo=new SpeechSynthesisUtterance(v?.lang?.startsWith('es')?'Qué tal, Santana. Soy Ace. Dime en qué estás trabajando.':'Hey Santana. Ace here. What are we working on?');
-  demo.rate=1.08; demo.lang=v?.lang || 'en-US'; if(v)demo.voice=v;
+  demo.rate=personalPlaybackRate; demo.lang=v?.lang || 'en-US'; if(v)demo.voice=v;
   demo.onerror=()=>{status.textContent='This device voice could not play.';};
   try{synth.speak(demo);}catch{status.textContent='This device voice could not play.';}
 };
@@ -212,7 +216,7 @@ function followAudio(context,buffer){
   if(!window.requestAnimationFrame || !buffer?.getChannelData || !buffer.sampleRate)return;
   const channel=buffer.getChannelData(0), rate=buffer.sampleRate, start=context.currentTime;
   const tick=()=>{
-    const offset=Math.max(0,Math.floor((context.currentTime-start)*rate));
+    const offset=Math.max(0,Math.floor((context.currentTime-start)*rate*personalPlaybackRate));
     if(!handsFree || context.state!=='running' || offset>=channel.length){stopMouth();return;}
     const end=Math.min(channel.length,offset+Math.floor(rate*.026));
     const step=Math.max(1,Math.floor((end-offset)/64));let power=0,n=0;
@@ -409,6 +413,7 @@ async function speakOnline(text,selection) {
       if(i+1<parts.length)pending=queue(parts[i+1]);
       if(controller.signal.aborted || !handsFree)return;
       const source=speakerContext.createBufferSource();
+      source.playbackRate.value=personalPlaybackRate;
       onlineSource=source;source.buffer=buffer;source.connect(speakerContext.destination);
       try {await new Promise((resolve,reject)=>{source.onended=resolve;try{source.start();mouth(speakerContext.state==='running');followAudio(speakerContext,buffer);}catch(error){reject(error);}});}
       finally{if(onlineSource===source){onlineSource=null;mouth(false);}source.disconnect();}
@@ -421,7 +426,7 @@ function speak(text) {
   if(!storefront && preset(chosenVoice))return void speakOnline(text,chosenVoice);
   if (!handsFree || !synth || !window.SpeechSynthesisUtterance) return reset();
   const utter=new SpeechSynthesisUtterance(spokenText(text)||text);
-  utter.rate=storefront?1.02:1.08;
+  utter.rate=storefront?1.02:personalPlaybackRate;
   const voice=synth.getVoices().find(v=>v.voiceURI===chosenVoice);
   if(chosenVoice && !voice){spoken=null;return end('That device voice is missing. Choose another in Settings.');}
   if(voice){utter.voice=voice;utter.lang=voice.lang;} else {utter.lang='en-US';}
@@ -529,15 +534,29 @@ async function send(raw,voice=false) {
   display('thinking','Ace is thinking…');
   const loader=add('Thinking…','ace');
   try {
-    const messages=[...history.map(m=>({role:m.role,content:m.content.slice(0,2500)})).filter(m=>m.content.trim()),{role:'user',content:text}].slice(-11);
-    const response=await fetch(endpoint,{method:'POST',signal:controller.signal,cache:'no-store',headers:{'Content-Type':'application/json',...(storefront?{}:{Authorization:'Bearer '+access})},body:JSON.stringify(storefront?{messages}:{messages,memory:notes,tasks,safeguards,language:conversationLanguage(),replyLanguage:conversationLanguage()==='es'?'es-MX':conversationLanguage()==='en'?'en-US':undefined})});
+    const userMessage={role:'user',content:text};
+    const recent=history.slice(1-requestMessageLimit);
+    const messages=[...recent.map(m=>({role:m.role,content:m.content.slice(0,2500)})).filter(m=>m.content.trim()),userMessage];
+    const response=await fetch(endpoint,{method:'POST',signal:controller.signal,cache:'no-store',headers:{'Content-Type':'application/json',...(storefront?{}:{Authorization:'Bearer '+access})},body:JSON.stringify(storefront?{messages}:{messages,live:handsFree,memory:notes,tasks,safeguards,language:conversationLanguage(),replyLanguage:conversationLanguage()==='es'?'es-MX':conversationLanguage()==='en'?'en-US':undefined})});
     if (!response.ok) throw new Error(String(response.status));
     const data=await response.json();
     if (typeof data.reply!=='string' || !data.reply.trim()) throw new Error('empty');
     if (!storefront) { const u=usage(); u.replies++; if(Number.isSafeInteger(data.usage?.total_tokens) && data.usage.total_tokens>=0) u.tokens+=data.usage.total_tokens; save('localStorage','ace.usage',JSON.stringify(u)); }
-    history=[...messages,{role:'assistant',content:data.reply}].slice(-10);
+    history=[...history,userMessage,{role:'assistant',content:data.reply}].slice(-10);
     persistChat();
     loader.textContent=data.reply;
+    const signupUrl='https://www.soldbysantana.com';
+    const signup=!storefront && /(^|\s)(https:\/\/www\.soldbysantana\.com\/?)(?=$|\s|[.,!?](?:\s|$))/.exec(data.reply);
+    if(signup){
+      const start=signup.index+signup[1].length;
+      const link=document.createElement('a');
+      link.href=signupUrl;
+      link.textContent=signup[2];
+      link.target='_blank';
+      link.rel='noopener noreferrer';
+      link.style.color='inherit';
+      loader.replaceChildren(data.reply.slice(0,start),link,data.reply.slice(start+signup[2].length));
+    }
     request=null; speak(data.reply);
   } catch(error) {
     request=null;
