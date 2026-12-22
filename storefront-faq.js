@@ -130,15 +130,22 @@
   window.SBS_MATCH_STOREFRONT_FAQ=function(question){
     const q=normalize(question);
     if(!q)return null;
-    // Resolve clear service-price intent before broad FAQ substring matching.
-    // This also catches spoken questions that combine photos, research and posting.
-    const priceIntent=/\b(how much|how many dollars|what(?:'s| is) (?:the )?(?:cost|price|fee)|cost|charge|charges|pricing|quote|cuanto cuesta|cuanto cobra|precio|costo)\b/i.test(q);
-    const serviceIntent=/\b(santana|he|him|listing|listings|list|post|posting|item|ad|photos?|pictures?|photograph|description|research|anuncio|publicar|fotos?|descripcion|investigar)\b/i.test(q);
-    if(priceIntent&&serviceIntent){
-      const spanish=/\b(cuanto|precio|costo|cobra|publicar|anuncio)\b/.test(q);
+    // Prioritize hiring Santana over generic self-posting FAQ matches.
+    // Only route to free posting when the visitor explicitly asks to post it themselves.
+    const selfPost=/\b(myself|yourself|on my own|by myself|self posting|self post|post it myself|publicar yo mismo|por mi cuenta)\b/i.test(q);
+    const asksService=/\b(santana|hire|hiring|him|he|for me|do it for me|his network|his marketplace|his website|contratar|por mi|enrique)\b/i.test(q);
+    const asksWork=/\b(sell|selling|sale|post|posting|list|listing|marketplace|website|photo|picture|research|description|item|promote|share|vender|publicar|foto|investigar|descripcion|anuncio)\b/i.test(q);
+    const asksPrice=/\b(how much|what does|what do i pay|pay him|charge|charges|cost|price|fee|pricing|quote|cuanto|cobra|precio|costo)\b/i.test(q);
+    if(!selfPost && asksService && (asksWork || asksPrice)){
+      const spanish=/\b(cuanto|cobra|precio|costo|contratar|publicar|anuncio|por mi)\b/i.test(q);
       return spanish
-        ?"Santana cobra $5 por crear y publicar un anuncio, incluyendo redactarlo y compartirlo en Facebook Marketplace. Para fotos profesionales, investigación de precios u otros servicios adicionales, abre Herramientas y elige Mensaje a Santana para solicitar una cotización."
-        :"Santana charges $5 to create and post a listing, including writing the description and sharing it to Facebook Marketplace. For professional photos, price research, or additional hands-on help, open Tools and choose Message Santana for a quote.";
+        ?"Santana ofrece un servicio personalizado: investiga el artículo, ayuda con fotos profesionales, prepara la descripción y promociona el anuncio en su red de compradores. Crear y compartir un anuncio en Facebook Marketplace cuesta $5 por publicación. La fotografía, la gestión de compradores y otros servicios pueden requerir una cotización adicional. Abre Herramientas y elige Mensaje a Santana."
+        :"Santana helps sell your item by researching its value, preparing professional photos and a detailed description, and promoting it to his buyer network. His $5-per-listing service covers writing the listing and sharing it to Facebook Marketplace. Photography, handling buyers, and other hands-on services may need a separate quote. Open Tools and choose Message Santana for the exact price.";
+    }
+    const priceIntent=/\b(how much|how many dollars|what(?:'s| is) (?:the )?(?:cost|price|fee)|cost|charge|charges|pricing|quote|cuanto cuesta|cuanto cobra|precio|costo)\b/i.test(q);
+    const serviceIntent=/\b(santana|listing|listings|post|posting|item|ad|photos?|pictures?|photograph|description|research|anuncio|publicar|fotos?|descripcion|investigar)\b/i.test(q);
+    if(!selfPost && priceIntent && serviceIntent){
+      return "Santana's listing service is $5 per item for writing the description and sharing it on Facebook Marketplace. For professional photography, research, and other services, open Tools and choose Message Santana for a quote.";
     }
     for(const faq of faqs){
       for(const lang of ["en","es"]){
