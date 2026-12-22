@@ -126,6 +126,7 @@ byId('settings-form').addEventListener('submit', async event => {
     const stored=trust.checked?nextAccess:'';
     save('localStorage',deviceKey,stored);
     if(read('localStorage',deviceKey)!==stored){byId('login-info').textContent='Check browser storage permissions.';return}
+    if(!vault.saveEdits())return;
     dialog.close();
   }
   if(byId('pause'))save('localStorage','ace.pause.quick.v1',byId('pause').value);
@@ -339,8 +340,8 @@ if (rec) {
       const last=e.results[e.results.length-1];
       if(!last?.isFinal)return;
       const heard=last[0].transcript.trim();
-      if(!/^hey(?:[, ]+ace)?[.!?]*$/i.test(heard) && !/^hey[, ]+ace\b/i.test(heard))return;
-      const rest=heard.replace(/^hey(?:[, ]+ace)?[,.!? ]*/i,'');
+      if(!/^(?:(?:hey|yo)[, ]+ace|ace)\b|^hey[.!?]*$/i.test(heard))return;
+      const rest=heard.replace(/^(?:(?:hey|yo)[, ]+ace|ace|hey)[,.!? ]*/i,'');
       wakeState(false,'Mic off.');halted=true;
       try{rec.abort()}catch{}
       byId('ace-reopen').click();
@@ -559,6 +560,7 @@ async function send(raw,voice=false) {
     const data=await response.json();
     if (typeof data.reply!=='string' || !data.reply.trim()) throw new Error('empty');
     if (!storefront) { const u=usage(); u.replies++; if(Number.isSafeInteger(data.usage?.total_tokens) && data.usage.total_tokens>=0) u.tokens+=data.usage.total_tokens; save('localStorage','ace.usage',JSON.stringify(u)); }
+    if(!storefront)data.reply=cleanAceReply(data.reply);
     history=[...history,userMessage,{role:'assistant',content:data.reply}].slice(-10);
     persistChat();
     loader.textContent=data.reply;
@@ -574,7 +576,9 @@ async function send(raw,voice=false) {
       link.style.color='inherit';
       loader.replaceChildren(data.reply.slice(0,start),link,data.reply.slice(start+signup[2].length));
     }
-    request=null; speak(data.reply);
+    request=null;
+    if(!storefront && (read('localStorage','ace.askSpeech')==='yes' || /\b(private|confidential|secret|privad[oa]|confidencial)\b/i.test(text)) && !confirm('Read this reply out loud?'))end('Reply on screen only.');
+    else speak(data.reply);
   } catch(error) {
     request=null;
     if (controller.signal.aborted && voice && !handsFree) { loader.remove(); return; }
@@ -684,3 +688,84 @@ if(!storefront && byId('compose')){
  };
 }
 
+
+
+function cleanAceReply(reply){
+  return reply.split(/(\x60{3}[\s\S]*?\x60{3}|\x60[^\x60]*\x60|https?:\/\/\S+)/g)
+    .map((part,i)=>i%2?part:part.replace(/\s*—\s*/g,', ').replace(/–/g,'-')
+      .replace(/\bSantanai\b/gi,'Santana').replace(/(^|(?:hey|okay|thanks|sure|got it|yo)[, ]+|, )boss(?=[,.!? ]|$)/gi,'$1bro')).join('');
+}
+
+const vault=storefront?null:installVault();
+function installVault(){
+  const memory=byId('memory'), key='ace.private.v1';
+  const box=document.createElement('details');
+  box.innerHTML='<summary>Personal memory vault</summary>'+
+    '<p>Regular notes above go to chat. Private notes stay in this browser. Anyone with browser access can read them. Backups include both, unencrypted.</p>'+
+    '<label>Private notes, one per line<textarea rows="4" maxlength="12000"></textarea></label>'+
+    '<label><input type="checkbox"> Ask before reading chat replies aloud</label>'+
+    '<label>Find a note<input type="search"></label><pre style="white-space:pre-wrap"></pre>'+
+    '<button type="button">Back up saved notes</button> <button type="button">Restore primary</button> <button type="button">Restore mirror</button>'+
+    '<label>Restore from file<input type="file" accept=".json"></label><p role="status"></p>';
+  memory.closest('label').after(box);
+  const priv=box.querySelector('textarea'), [quiet,search,file]=box.querySelectorAll('input');
+  const [backup,primary,mirror]=box.querySelectorAll('button'), status=box.querySelector('[role=status]');
+  const keys=['ace.vault.primary','ace.vault.mirror'];
+  let initial='';
+  function reset(){
+    initial=priv.value=read('localStorage',key);
+    quiet.checked=read('localStorage','ace.askSpeech')==='yes';
+    search.value=status.textContent=box.querySelector('pre').textContent='';
+    box.open=false;
+  }
+  reset();
+  goSettings.addEventListener('click',reset);
+  search.oninput=()=>{box.querySelector('pre').textContent=search.value?
+    (memory.value+'\n'+priv.value).split('\n').filter(x=>x.toLowerCase().includes(search.value.toLowerCase())).join('\n'):''};
+  function saveEdits(){
+    if(initial!==read('localStorage',key)||notes!==read('localStorage','ace.memory')){
+      alert('Notes changed in another tab. Reload first.');return false;
+    }
+    if((initial && initial!==priv.value || notes && notes!==memory.value.trim()) &&
+       !confirm('Replace the saved notes with these edits?'))return false;
+    try{
+      localStorage.setItem('ace.askSpeech',quiet.checked?'yes':'no');
+      localStorage.setItem(key,priv.value);
+
+      initial=priv.value;
+      return true;
+    }catch{alert('Storage unavailable. Could not save.');return false}
+  }
+  async function hash(data){
+    const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(data));
+    return Array.from(new Uint8Array(bytes),n=>n.toString(16).padStart(2,'0')).join('');
+  }
+  backup.onclick=async()=>{
+    try{
+      if(memory.value!==notes||priv.value!==initial||(localStorage.getItem('ace.memory')||'')!==notes ||initial!==(localStorage.getItem(key)||''))throw Error();
+      const data=JSON.stringify({version:1,at:new Date().toISOString(),notes,privateNotes:initial});
+      const raw=JSON.stringify({data,sha256:await hash(data)});
+      for(const k of keys)localStorage.setItem(k,raw);
+      const link=document.createElement('a');
+      link.href=URL.createObjectURL(new Blob([raw],{type:'application/json'}));
+      link.download='ace-backup-'+Date.now()+'.json';link.click();
+      setTimeout(()=>URL.revokeObjectURL(link.href),60000);
+      status.textContent='Saved two browser copies. Keep the download somewhere safe.';
+    }catch{status.textContent='Backup incomplete. Save edits first and check browser storage.'}
+  };
+  async function restore(get){
+    try{
+      const {data,sha256}=JSON.parse(await get());
+      if(typeof data!=='string'||await hash(data)!==sha256)throw Error();
+      const v=JSON.parse(data);
+      if(v.version!==1||typeof v.notes!=='string'||typeof v.privateNotes!=='string'||v.notes.length>3000||v.privateNotes.length>12000)throw Error();
+      if(!confirm('Load backup into the editor? Unsaved edits will be replaced. Review regular notes before saving because chat receives them.'))return;
+      memory.value=v.notes;priv.value=v.privateNotes;search.oninput();
+      status.textContent='Review both fields, then Save to apply.';
+    }catch{status.textContent='Missing or invalid backup. Notes unchanged.'}
+  }
+  primary.onclick=()=>restore(()=>localStorage.getItem(keys[0]));
+  mirror.onclick=()=>restore(()=>localStorage.getItem(keys[1]));
+  file.onchange=()=>{const f=file.files[0];file.value='';if(f)restore(()=>{if(f.size>200000)throw Error();return f.text()})};
+  return {saveEdits};
+}
