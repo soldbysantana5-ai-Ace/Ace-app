@@ -134,7 +134,7 @@
     // Only route to free posting when the visitor explicitly asks to post it themselves.
     const selfPost=/\b(myself|yourself|on my own|by myself|self posting|self post|post it myself|publicar yo mismo|por mi cuenta)\b/i.test(q);
     const asksService=/\b(santana|hire|hiring|him|he|for me|do it for me|his network|his marketplace|his website|contratar|por mi|enrique)\b/i.test(q);
-    const asksWork=/\b(sell|selling|sale|post|posting|list|listing|marketplace|website|photo|picture|research|description|item|promote|share|vender|publicar|foto|investigar|descripcion|anuncio)\b/i.test(q);
+    const asksWork=/\b(sell(?:ing)?|sale|post(?:ing|ed)?|list(?:ing|ings)?|marketplace|website|photo(?:s)?|picture(?:s)?|research|description(?:s)?|item(?:s)?|promot(?:e|ing|ion)|shar(?:e|ing)|vender|publicar|foto(?:s)?|investigar|descripcion|anuncio)\b/i.test(q);
     const asksPrice=/\b(how much|what does|what do i pay|pay him|charge|charges|cost|price|fee|pricing|quote|cuanto|cobra|precio|costo)\b/i.test(q);
     if(!selfPost && asksService && (asksWork || asksPrice)){
       const spanish=/\b(cuanto|cobra|precio|costo|contratar|publicar|anuncio|por mi)\b/i.test(q);
