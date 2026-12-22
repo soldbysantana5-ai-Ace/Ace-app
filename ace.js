@@ -16,6 +16,46 @@ goSettings.hidden = storefront;
 if (storefront) document.querySelector('h1').textContent = 'Ace · Sold by Santana';
 const read = (area, key) => { try { return window[area].getItem(key) || ''; } catch { return ''; } };
 const save = (area, key, value) => { try { value ? window[area].setItem(key,value) : window[area].removeItem(key); } catch {} };
+
+const styleKey='ace.personal.style.v1';
+const styles={classic:'Classic Ace',after:'After Hours Ace (18+)',business:'Business Ace'};
+let styleId='classic';
+let stylePicker;
+if(!storefront){
+  const savedStyle=read('localStorage',styleKey);
+  if(Object.hasOwn(styles,savedStyle)) styleId=savedStyle;
+  const label=document.createElement('label');
+  label.textContent='Personality ';
+  stylePicker=document.createElement('select');
+  stylePicker.id='ace-personality';
+  for(const [id,title] of Object.entries(styles))stylePicker.add(new Option(title,id));
+  stylePicker.value=styleId;
+  const hint=document.createElement('small');
+  hint.textContent='Try “Ace, switch to business mode.” Your voice stays the same. After Hours uses adult language.';
+  label.append(stylePicker,hint);
+  byId('voice').closest('label').before(label);
+  goSettings.addEventListener('click',()=>{stylePicker.value=styleId});
+}
+function chooseStyle(id){
+  if(storefront || !Object.hasOwn(styles,id))return;
+  stylePicker.value=styleId=id;
+  save('localStorage',styleKey,id);
+  return read('localStorage',styleKey)===id;
+}
+function styleCommand(cmd){
+  const q=cmd.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[¿?!.,-]/g,' ').trim().replace(/\s+/g,' ');
+  const es=conversationLanguage()==='es';
+  if(/^(who do you report (?:back )?to|who do you work for|a quien (?:reportas|le reportas))$/.test(q))
+    return es?'Trabajo para ti. Para generar respuestas, Ace Brain envía tu pregunta, contexto reciente y preferencias a OpenAI. La voz en línea también procesa el texto de mis respuestas.':
+      (styleId==='business'?'I work for you. ':'I work for you, Santana. ')+'For AI replies, Ace Brain sends your question, recent context and preferences to OpenAI. Online speech also processes my reply text.';
+  const m=q.match(/^(?:(?:switch|change|go)(?: back)? to |(?:cambia|cambiar) (?:a |al )?(?:modo )?)(classic|clasico|business|negocios|after hours|afterhours|nocturno)(?: ace)?(?: mode)?(?: please| por favor)?$/);
+  if(!m)return;
+  const id=/^(classic|clasico)$/.test(m[1])?'classic':/^(business|negocios)$/.test(m[1])?'business':'after';
+  const saved=chooseStyle(id);
+  return (es?{classic:'Volvemos al clásico.',business:'Modo de negocios activado.',after:'Modo nocturno activado.'}:
+    {classic:'Classic Ace is back.',business:'Business mode is on.',after:'After Hours. What’s up, bro?'})[id]+(saved?'':es?' Solo por ahora.':' For this session only.');
+}
+
 let notes = storefront ? '' : read('localStorage','ace.memory');
 let tasks = storefront ? '' : read('localStorage','ace.tasks');
 let safeguards = storefront ? '' : read('localStorage','ace.safeguards');
@@ -130,6 +170,7 @@ byId('settings-form').addEventListener('submit', async event => {
     dialog.close();
   }
   if(byId('pause'))save('localStorage','ace.pause.quick.v1',byId('pause').value);
+  if(!storefront)chooseStyle(stylePicker.value);
   notes = byId('memory').value.trim().slice(0,3000);
   tasks = byId('tasks').value.trim().slice(0,1500);
   safeguards = byId('safeguards').value.trim().slice(0,1000);
@@ -463,6 +504,8 @@ function calendarDraft(q,now=new Date()){
 }
 function personalAction(raw) {
   const cmd=raw.trim().replace(/^(?:hey\s+)?ace[, ]+/i,'').replace(/^please\s+/i,'');
+  const localStyle=styleCommand(cmd);
+  if(localStyle)return [localStyle];
   const m=cmd.match(/^(?:remember(?: that)?|take a note|save a note|make a note|note this)[,: ]+([\s\S]+)$/i);
   if(m){
     const entry=m[1].trim();
@@ -555,7 +598,7 @@ async function send(raw,voice=false) {
     const userMessage={role:'user',content:text};
     const recent=history.slice(1-requestMessageLimit);
     const messages=[...recent.map(m=>({role:m.role,content:m.content.slice(0,2500)})).filter(m=>m.content.trim()),userMessage];
-    const response=await fetch(endpoint,{method:'POST',signal:controller.signal,cache:'no-store',headers:{'Content-Type':'application/json',...(storefront?{}:{Authorization:'Bearer '+access})},body:JSON.stringify(storefront?{messages}:{messages,live:handsFree,memory:notes,tasks,safeguards,language:conversationLanguage(),replyLanguage:conversationLanguage()==='es'?'es-MX':conversationLanguage()==='en'?'en-US':undefined})});
+    const response=await fetch(endpoint,{method:'POST',signal:controller.signal,cache:'no-store',headers:{'Content-Type':'application/json',...(storefront?{}:{Authorization:'Bearer '+access})},body:JSON.stringify(storefront?{messages}:{messages,personality:styleId,live:handsFree,memory:notes,tasks,safeguards,language:conversationLanguage(),replyLanguage:conversationLanguage()==='es'?'es-MX':conversationLanguage()==='en'?'en-US':undefined})});
     if (!response.ok) throw new Error(String(response.status));
     const data=await response.json();
     if (typeof data.reply!=='string' || !data.reply.trim()) throw new Error('empty');
