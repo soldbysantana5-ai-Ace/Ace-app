@@ -130,6 +130,16 @@
   window.SBS_MATCH_STOREFRONT_FAQ=function(question){
     const q=normalize(question);
     if(!q)return null;
+    // Resolve clear service-price intent before broad FAQ substring matching.
+    // This also catches spoken questions that combine photos, research and posting.
+    const priceIntent=/\b(how much|how many dollars|what(?:'s| is) (?:the )?(?:cost|price|fee)|cost|charge|charges|pricing|quote|cuanto cuesta|cuanto cobra|precio|costo)\b/i.test(q);
+    const serviceIntent=/\b(santana|he|him|listing|listings|list|post|posting|item|ad|photos?|pictures?|photograph|description|research|anuncio|publicar|fotos?|descripcion|investigar)\b/i.test(q);
+    if(priceIntent&&serviceIntent){
+      const spanish=/\b(cuanto|precio|costo|cobra|publicar|anuncio)\b/.test(q);
+      return spanish
+        ?"Santana cobra $5 por crear y publicar un anuncio, incluyendo redactarlo y compartirlo en Facebook Marketplace. Para fotos profesionales, investigación de precios u otros servicios adicionales, abre Herramientas y elige Mensaje a Santana para solicitar una cotización."
+        :"Santana charges $5 to create and post a listing, including writing the description and sharing it to Facebook Marketplace. For professional photos, price research, or additional hands-on help, open Tools and choose Message Santana for a quote.";
+    }
     for(const faq of faqs){
       for(const lang of ["en","es"]){
         for(const trigger of faq.triggers[lang]){
