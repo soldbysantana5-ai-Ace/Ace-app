@@ -16,7 +16,7 @@ function warmBrain(){ if(storefront||Date.now()-lastWarm<20000)return; lastWarm=
 byId('ace-img').src = './ace-hooded-gold.webp';
 // A5: Santana can drop in any picture and Ace becomes it (saved on this phone).
 if(!storefront){
-  const savedAvatar=read('localStorage','ace.avatar');
+  const savedAvatar=(()=>{try{return localStorage.getItem('ace.avatar')||''}catch{return ''}})();
   if(savedAvatar) byId('ace-img').src=savedAvatar;
   const label=document.createElement('label');
   label.textContent='Ace avatar — pick a picture and he becomes it ';
@@ -24,7 +24,7 @@ if(!storefront){
   file.type='file'; file.accept='image/*'; file.id='ace-avatar-file';
   const reset=document.createElement('button');
   reset.type='button'; reset.textContent='Back to original Ace';
-  reset.onclick=()=>{ save('localStorage','ace.avatar',''); byId('ace-img').src='./ace-hooded-gold.webp'; };
+  reset.onclick=()=>{ try{localStorage.removeItem('ace.avatar')}catch{} byId('ace-img').src='./ace-hooded-gold.webp'; };
   file.onchange=()=>{
     const f=file.files?.[0]; if(!f)return;
     const url=URL.createObjectURL(f), img=new Image();
@@ -34,7 +34,7 @@ if(!storefront){
       c.width=Math.round(img.width*scale); c.height=Math.round(img.height*scale);
       c.getContext('2d').drawImage(img,0,0,c.width,c.height);
       const data=c.toDataURL('image/jpeg',.85);
-      byId('ace-img').src=data; save('localStorage','ace.avatar',data);
+      byId('ace-img').src=data; try{localStorage.setItem('ace.avatar',data)}catch{}
       URL.revokeObjectURL(url);
     };
     img.src=url;
