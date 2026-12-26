@@ -10,21 +10,21 @@ byId('icon-fav').href = avatar;
 if (storefront) byId('icon-apple').href = avatar;
 const personalPlaybackRate = 1.2;
 const onlineVoicePlaybackRate = 1;
-const requestMessageLimit = storefront ? 11 : 4;
+const requestMessageLimit = storefront ? 11 : 8;
 let lastWarm=0;
 function warmBrain(){ if(storefront||Date.now()-lastWarm<20000)return; lastWarm=Date.now(); fetch(personalServer+'/health',{cache:'no-store'}).catch(()=>{}); }
 byId('ace-img').src = './ace-hooded-gold.webp';
 // A5: Santana can drop in any picture and Ace becomes it (saved on this phone).
 if(!storefront){
   const savedAvatar=(()=>{try{return localStorage.getItem('ace.avatar')||''}catch{return ''}})();
-  if(savedAvatar) byId('ace-img').src=savedAvatar;
+  if(savedAvatar){ byId('ace-img').src=savedAvatar; byId('ace-mouth-frame').style.display='none'; }
   const label=document.createElement('label');
   label.textContent='Ace avatar — pick a picture and he becomes it ';
   const file=document.createElement('input');
   file.type='file'; file.accept='image/*'; file.id='ace-avatar-file';
   const reset=document.createElement('button');
   reset.type='button'; reset.textContent='Back to original Ace';
-  reset.onclick=()=>{ try{localStorage.removeItem('ace.avatar')}catch{} byId('ace-img').src='./ace-hooded-gold.webp'; };
+  reset.onclick=()=>{ try{localStorage.removeItem('ace.avatar')}catch{} byId('ace-img').src='./ace-hooded-gold.webp'; byId('ace-mouth-frame').style.display=''; };
   file.onchange=()=>{
     const f=file.files?.[0]; if(!f)return;
     const url=URL.createObjectURL(f), img=new Image();
@@ -34,7 +34,7 @@ if(!storefront){
       c.width=Math.round(img.width*scale); c.height=Math.round(img.height*scale);
       c.getContext('2d').drawImage(img,0,0,c.width,c.height);
       const data=c.toDataURL('image/jpeg',.85);
-      byId('ace-img').src=data; try{localStorage.setItem('ace.avatar',data)}catch{}
+      byId('ace-img').src=data; byId('ace-mouth-frame').style.display='none'; try{localStorage.setItem('ace.avatar',data)}catch{}
       URL.revokeObjectURL(url);
     };
     img.src=url;
@@ -717,7 +717,7 @@ async function send(raw,voice=false) {
   try {
     const userMessage={role:'user',content:text};
     const recent=history.slice(1-requestMessageLimit);
-    const messages=[...recent.map(m=>({role:m.role,content:m.content.slice(0,1200)})).filter(m=>m.content.trim()),userMessage];
+    const messages=[...recent.map(m=>({role:m.role,content:m.content.slice(0,2000)})).filter(m=>m.content.trim()),userMessage];
     const response=await fetch(endpoint,{method:'POST',signal:controller.signal,cache:'no-store',headers:{'Content-Type':'application/json',...(storefront?{}:{Authorization:'Bearer '+access})},body:JSON.stringify(storefront?{messages}:{messages,personality:styleId,live:handsFree,memory:notes,tasks,safeguards,language:conversationLanguage(),replyLanguage:conversationLanguage()==='es'?'es-MX':conversationLanguage()==='en'?'en-US':undefined})});
     if (!response.ok) throw new Error(String(response.status));
     const data=await response.json();
