@@ -439,6 +439,21 @@ body[data-ace-theme="graphite"] #ace-panel :is(#stage,#chat){background-color:#2
 #stage #avatar-ring[data-bobbing]:not([data-talking]){animation:ace-bob .52s ease-in-out infinite;transform-origin:50% 85%}
 @keyframes ace-bob{0%,100%{transform:translateY(0) rotate(-1.4deg)}50%{transform:translateY(-9px) rotate(1.4deg)}}
 @media(prefers-reduced-motion:reduce){#stage #avatar-ring[data-bobbing]{animation:none}}
+
+/* V2 custom avatar: head silhouette, no ghost mouth, speaking bob */
+#stage #avatar-ring[data-custom] img,#ace-panel #stage #avatar-ring[data-custom] img{
+  object-fit:cover;object-position:50% 28%;
+  border-radius:48% 48% 44% 44%/54% 54% 40% 40%;
+  -webkit-mask:none;mask:none;
+  filter:drop-shadow(0 14px 22px rgba(0,0,0,.55));
+}
+#stage #avatar-ring[data-custom]::after{content:"";position:absolute;inset:0;pointer-events:none;
+  border-radius:48% 48% 44% 44%/54% 54% 40% 40%;
+  box-shadow:inset 0 -26px 34px rgba(0,0,0,.45),inset 0 14px 22px rgba(255,255,255,.14),inset -14px 0 24px rgba(0,0,0,.28),inset 14px 0 24px rgba(0,0,0,.28);}
+#avatar-ring[data-custom] #ace-mouth-frame{display:none !important}
+#stage #avatar-ring[data-custom][data-talking]{animation:ace-custom-talk .45s ease-in-out infinite alternate;transform-origin:50% 78%}
+@keyframes ace-custom-talk{from{transform:translateY(0) scale(1)}to{transform:translateY(-3px) scale(1.018)}}
+@media(prefers-reduced-motion:reduce){#stage #avatar-ring[data-custom][data-talking]{animation:none}}
 </style>
 </head>
 <body>
@@ -572,7 +587,7 @@ body[data-ace-theme="graphite"] #ace-panel :is(#stage,#chat){background-color:#2
 <script src="./storefront-faq.js?v=2" defer></script>
 <script src="./ace-voice-samples.js" defer></script>
   <script src="./ace-protocol.js?v=1" defer></script>
-  <script src="./ace.js?v=music-1" defer></script>
+  <script src="./ace.js?v=sellable-1" defer></script>
   <script src="./ace-panel.js?v=full-phone-2" defer></script>
   <script src="./ace-phone.js?v=calls-1" defer></script>
 <script>

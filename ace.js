@@ -3,8 +3,12 @@ const byId = id => document.getElementById(id);
 const chat = byId('chat'), form = byId('form'), input = byId('input'), mic = byId('speaker-btn');
 const dialog = byId('settings'), goSettings = byId('settings-btn');
 const storefront = location.hostname === 'www.soldbysantana.com' || location.hostname === 'soldbysantana.com';
+// V2 sellable customer Ace: same app, invite-code gated. Branding switchable:
+// change name/avatar here later (e.g. Max) without touching logic.
+const BRAND = { name: 'Ace', avatar: './ace-hooded-gold.webp', greeting: "What's up? I'm Ace — Santana built me." };
+const customer = !storefront && new URLSearchParams(location.search).has('customer');
 const personalServer='https://ace-brain.onrender.com';
-const endpoint = storefront ? '/api/ace-storefront/' : 'https://ace-brain.onrender.com/api/ace-personal';
+const endpoint = storefront ? '/api/ace-storefront/' : customer ? 'https://ace-brain.onrender.com/api/ace-customer' : 'https://ace-brain.onrender.com/api/ace-personal';
 const avatar = './ace-front.webp';
 byId('icon-fav').href = avatar;
 if (storefront) byId('icon-apple').href = avatar;
@@ -13,32 +17,42 @@ const onlineVoicePlaybackRate = 1;
 const requestMessageLimit = storefront ? 11 : 8;
 let lastWarm=0;
 function warmBrain(){ if(storefront||Date.now()-lastWarm<20000)return; lastWarm=Date.now(); fetch(personalServer+'/health',{cache:'no-store'}).catch(()=>{}); }
-byId('ace-img').src = './ace-hooded-gold.webp';
-// A5: Santana can drop in any picture and Ace becomes it (saved on this phone).
-if(!storefront){
+byId('ace-img').src = BRAND.avatar;
+// A5/V2 avatar: custom picture is cover-cropped square, clipped into a
+// rounded head silhouette (not a flat rectangle), ghost mouth overlay is
+// removed entirely for custom faces, speaking = subtle bob/scale instead.
+function applyAvatar(data){
+  const ring=byId('avatar-ring'), img=byId('ace-img');
+  if(data){ img.src=data; ring.dataset.custom='1'; }
+  else { img.src=BRAND.avatar; delete ring.dataset.custom; }
+  byId('ace-mouth-frame').style.display=data?'none':'';
+}
+if(!storefront && !customer){
   const savedAvatar=(()=>{try{return localStorage.getItem('ace.avatar')||''}catch{return ''}})();
-  if(savedAvatar){ byId('ace-img').src=savedAvatar; byId('ace-mouth-frame').style.display='none'; }
+  if(savedAvatar)applyAvatar(savedAvatar);
   const label=document.createElement('label');
   label.textContent='Ace avatar — pick a picture and he becomes it ';
   const file=document.createElement('input');
   file.type='file'; file.accept='image/*'; file.id='ace-avatar-file';
   const faceReset=document.createElement('button'); faceReset.type='button'; faceReset.textContent='Reset Ace face';
   faceReset.style.cssText='display:block;margin:6px auto;padding:8px 16px;border-radius:999px;border:1px solid #c9a227;background:#1a1a1a;color:#ffd867;font-weight:700';
-  faceReset.onclick=()=>{ try{localStorage.removeItem('ace.avatar')}catch{} byId('ace-img').src='./ace-hooded-gold.webp'; byId('ace-mouth-frame').style.display=''; };
-  byId('status')?.after(faceReset);
+  const clearAvatar=()=>{ try{localStorage.removeItem('ace.avatar')}catch{} applyAvatar(''); };
+  faceReset.onclick=clearAvatar;
+  byId('status-text')?.after(faceReset);
   const reset=document.createElement('button');
   reset.type='button'; reset.textContent='Back to original Ace';
-  reset.onclick=()=>{ try{localStorage.removeItem('ace.avatar')}catch{} byId('ace-img').src='./ace-hooded-gold.webp'; byId('ace-mouth-frame').style.display=''; };
+  reset.onclick=clearAvatar;
   file.onchange=()=>{
     const f=file.files?.[0]; if(!f)return;
     const url=URL.createObjectURL(f), img=new Image();
     img.onload=()=>{
-      const scale=Math.min(1,640/Math.max(img.width,img.height));
-      const c=document.createElement('canvas');
-      c.width=Math.round(img.width*scale); c.height=Math.round(img.height*scale);
-      c.getContext('2d').drawImage(img,0,0,c.width,c.height);
-      const data=c.toDataURL('image/jpeg',.85);
-      byId('ace-img').src=data; byId('ace-mouth-frame').style.display='none'; try{localStorage.setItem('ace.avatar',data)}catch{}
+      // Cover-crop to square, biased to upper-center where faces usually are.
+      const side=Math.min(img.width,img.height);
+      const sx=(img.width-side)/2, sy=Math.max(0,(img.height-side)*0.18);
+      const c=document.createElement('canvas'); c.width=c.height=640;
+      c.getContext('2d').drawImage(img,sx,sy,side,side,0,0,640,640);
+      const data=c.toDataURL('image/jpeg',.88);
+      applyAvatar(data); try{localStorage.setItem('ace.avatar',data)}catch{}
       URL.revokeObjectURL(url);
     };
     img.src=url;
@@ -46,7 +60,7 @@ if(!storefront){
   label.append(file,reset);
   byId('voice').closest('label').before(label);
 }
-goSettings.hidden = storefront;
+goSettings.hidden = storefront || customer;
 if (storefront) document.querySelector('h1').textContent = 'Ace · Sold by Santana';
 const read = (area, key) => { try { return window[area].getItem(key) || ''; } catch { return ''; } };
 const save = (area, key, value) => { try { value ? window[area].setItem(key,value) : window[area].removeItem(key); } catch {} };
@@ -55,7 +69,7 @@ const styleKey='ace.personal.style.v1';
 const styles={classic:'Classic Ace',after:'After Hours Ace (18+)',business:'Business Ace'};
 let styleId='classic';
 let stylePicker;
-if(!storefront){
+if(!storefront && !customer){
   const savedStyle=read('localStorage',styleKey);
   if(Object.hasOwn(styles,savedStyle)) styleId=savedStyle;
   const label=document.createElement('label');
@@ -90,22 +104,22 @@ function styleCommand(cmd){
     {classic:'Classic Ace is back.',business:'Business mode is on.',after:'After Hours. What’s up, bro?'})[id]+(saved?'':es?' Solo por ahora.':' For this session only.');
 }
 
-let notes = storefront ? '' : read('localStorage','ace.memory');
-let tasks = storefront ? '' : read('localStorage','ace.tasks');
-let safeguards = storefront ? '' : read('localStorage','ace.safeguards');
+let notes = (storefront || customer) ? '' : read('localStorage','ace.memory');
+let tasks = (storefront || customer) ? '' : read('localStorage','ace.tasks');
+let safeguards = (storefront || customer) ? '' : read('localStorage','ace.safeguards');
 const month = () => new Date().toISOString().slice(0,7);
 function usage() {
   try { const saved = JSON.parse(read('localStorage','ace.usage')); if(saved?.month===month() && Number.isFinite(saved.replies) && Number.isFinite(saved.tokens)) return saved; } catch {}
   return {month:month(), replies:0, tokens:0};
 }
 function showUsage() { const u=usage(); byId('usage').textContent='This month on this device: '+u.replies+' replies, '+u.tokens+' text tokens reported by the server. Not cellular usage or a bill.'; }
-let access = storefront ? '' : (read('sessionStorage','ace.access') || read('sessionStorage','aceAccessKey'));
+let access = storefront ? '' : customer ? read('localStorage','ace.customer.token') : (read('sessionStorage','ace.access') || read('sessionStorage','aceAccessKey'));
 const deviceKey='ace.device.v1';
 function activeToken(s){
   const m=/^ace1\.(\d{13})\.[a-f0-9]{32}\.[\w-]{43}$/.exec(s);
   return !!m && +m[1]>Date.now();
 }
-if(!storefront){
+if(!storefront && !customer){
  const stored=read('localStorage',deviceKey);
  if(activeToken(stored))access=stored;
  else if(stored)save('localStorage',deviceKey,'');
@@ -123,11 +137,11 @@ async function rememberDevice(code){
  if(!activeToken(token))throw Error('Invalid session. Try again.');
  return token;
 }
-let chosenVoice = read('localStorage','ace.voice');
+let chosenVoice = customer ? 'ace-en' : read('localStorage','ace.voice');
 const synth = window.speechSynthesis;
 const presets={ 'ace-en':{lang:'en-US',label:'Ace · Natural conversational'}, 'ace-es':{lang:'es-MX',label:'Ace · Español natural'} };
 const preset=v=>Object.hasOwn(presets,v)?presets[v]:null;
-let cloudEnabled=!storefront && read('localStorage','ace.voiceOnline')==='yes';
+let cloudEnabled=customer || (!storefront && read('localStorage','ace.voiceOnline')==='yes');
 let previewAudio, speakerContext, onlineJob, onlineSource;
 function stopPreview() { if(previewAudio){previewAudio.pause();previewAudio=null;} }
 function voiceDisclosure(){
@@ -532,7 +546,7 @@ async function speakOnline(text,selection) {
     const parts=splitSpeech(text);
     async function prepare(part){
       if(controller.signal.aborted || !handsFree)return;
-      const r=await fetch(personalServer+'/api/ace-personal-voice',{method:'POST',signal:AbortSignal.any([controller.signal,AbortSignal.timeout(30000)]),headers:{Authorization:'Bearer '+access,'Content-Type':'application/json'},body:JSON.stringify({voice:selection,text:part,consent:true})});
+      const r=await fetch(personalServer+(customer?'/api/ace-customer-voice':'/api/ace-personal-voice'),{method:'POST',signal:AbortSignal.any([controller.signal,AbortSignal.timeout(30000)]),headers:{Authorization:'Bearer '+access,'Content-Type':'application/json'},body:JSON.stringify({voice:selection,text:part,consent:true})});
       if(r.status===401)forgetAccess();
       if(!r.ok || !r.headers.get('content-type')?.startsWith('audio/'))throw new Error('Voice unavailable');
       return speakerContext.decodeAudioData(await r.arrayBuffer());
@@ -671,7 +685,7 @@ function personalAction(raw) {
 async function send(raw,voice=false) {
   const text=raw.trim().slice(0,2000);
   if (!text || request || state==='speaking') return;
-  if (!storefront && !access) { end('Open Settings and enter your access code first.'); return; }
+  if (!storefront && !access) { end(customer ? 'Enter your invite code to start.' : 'Open Settings and enter your access code first.'); if(customer) showRedeem(); return; }
   clearTimeout(timer);clearTimeout(voiceGuard);clearTimeout(finishGuard);transcript='';finalWords='';turnFinal='';halted=true;reviewReady=false;
   if (active && storefront) try { rec.abort(); } catch {}
   if(!storefront && byId('compose') && /^(?:(?:hey )?ace[, ]+)?(?:please )?(?:(?:send|write|compose) (?:an? )?)?email(?:$|\s+(?!is\b|was\b|means\b))/i.test(text)){
@@ -679,6 +693,7 @@ async function send(raw,voice=false) {
     openMail(match?.[1]||'',match?.[2]||(!match?text:''));input.value='';return;
   }
   const action=!storefront && personalAction(raw);
+  if(action && customer) action[0]=action[0].replaceAll(', Santana','').replaceAll(' Santana','');
   if(action){
     const [reply,label,url,detail,embed]=action;
     add(text,'user'); input.value='';
@@ -735,8 +750,8 @@ async function send(raw,voice=false) {
     const userMessage={role:'user',content:text};
     const recent=history.slice(1-requestMessageLimit);
     const messages=[...recent.map(m=>({role:m.role,content:m.content.slice(0,2000)})).filter(m=>m.content.trim()),userMessage];
-    const response=await fetch(endpoint,{method:'POST',signal:controller.signal,cache:'no-store',headers:{'Content-Type':'application/json',...(storefront?{}:{Authorization:'Bearer '+access})},body:JSON.stringify(storefront?{messages}:{messages,personality:styleId,live:handsFree,memory:notes,tasks,safeguards,language:conversationLanguage(),replyLanguage:conversationLanguage()==='es'?'es-MX':conversationLanguage()==='en'?'en-US':undefined})});
-    if (!response.ok) throw new Error(String(response.status));
+    const response=await fetch(endpoint,{method:'POST',signal:controller.signal,cache:'no-store',headers:{'Content-Type':'application/json',...(storefront?{}:{Authorization:'Bearer '+access})},body:JSON.stringify(storefront?{messages}:customer?{messages,language:conversationLanguage()}:{messages,personality:styleId,live:handsFree,memory:notes,tasks,safeguards,language:conversationLanguage(),replyLanguage:conversationLanguage()==='es'?'es-MX':conversationLanguage()==='en'?'en-US':undefined})});
+    if (!response.ok) { const e=await response.json().catch(()=>({})); throw new Error(e.reply||e.error||String(response.status)); }
     const data=await response.json();
     if (typeof data.reply!=='string' || !data.reply.trim()) throw new Error('empty');
     if (!storefront) { const u=usage(); u.replies++; if(Number.isSafeInteger(data.usage?.total_tokens) && data.usage.total_tokens>=0) u.tokens+=data.usage.total_tokens; save('localStorage','ace.usage',JSON.stringify(u)); }
@@ -762,8 +777,8 @@ async function send(raw,voice=false) {
   } catch(error) {
     request=null;
     if (controller.signal.aborted && voice && !handsFree) { loader.remove(); return; }
-    loader.textContent=error.message==='401' ? 'Open Settings and check your Ace access code.' : 'Ace couldn’t reply. Try again in a moment.';
-    if (error.message==='401'){if(!storefront)forgetAccess();end('Check the access code in Settings');}
+    loader.textContent=customer && error.message.length>3 ? error.message : error.message==='401' ? 'Open Settings and check your Ace access code.' : 'Ace couldn’t reply. Try again in a moment.';
+    if (error.message==='401'){if(customer){access='';save('localStorage','ace.customer.token','');showRedeem();}else if(!storefront)forgetAccess();end(customer?'Enter your invite code':'Check the access code in Settings');}
     else reset();
   } finally { clearTimeout(timeout); if(request===job) request=null; }
 }
@@ -949,4 +964,37 @@ function installVault(){
   mirror.onclick=()=>restore(()=>localStorage.getItem(keys[1]));
   file.onchange=()=>{const f=file.files[0];file.value='';if(f)restore(()=>{if(f.size>200000)throw Error();return f.text()})};
   return {saveEdits};
+}
+// V2 customer redeem: code binds to this device server-side; no share UI for customers.
+function customerDeviceId(){
+  let id=read('localStorage','ace.customer.device');
+  if(!id){ id='dev-'+[...crypto.getRandomValues(new Uint8Array(12))].map(b=>b.toString(16).padStart(2,'0')).join(''); save('localStorage','ace.customer.device',id); }
+  return id;
+}
+function showRedeem(){
+  if(document.getElementById('ace-redeem'))return;
+  const box=document.createElement('div'); box.id='ace-redeem';
+  box.style.cssText='position:fixed;inset:0;background:rgba(5,8,14,.94);display:grid;place-items:center;z-index:99;padding:20px';
+  box.innerHTML='<div style="max-width:360px;width:100%;text-align:center;color:#fff"><h2 style="color:#ffd867">'+BRAND.name+'</h2>'
+    +'<p>Enter the invite code Santana sold you. It locks to this phone and cannot be shared.</p>'
+    +'<input id="ace-redeem-code" placeholder="ACE-XXXX-XXXX" autocomplete="off" style="width:100%;padding:14px;border-radius:12px;border:1px solid #c9a227;background:#0d1119;color:#fff;text-align:center;font-size:18px;text-transform:uppercase">'
+    +'<button id="ace-redeem-btn" style="width:100%;margin-top:12px;padding:14px;border:0;border-radius:12px;background:#d4af37;color:#0b132b;font-weight:800">Start using '+BRAND.name+'</button>'
+    +'<p id="ace-redeem-msg" role="status"></p></div>';
+  document.body.append(box);
+  byId('ace-redeem-btn').onclick=async()=>{
+    const code=byId('ace-redeem-code').value.trim().toUpperCase();
+    byId('ace-redeem-msg').textContent='Checking your code…';
+    try{
+      const r=await fetch(personalServer+'/api/ace-customer/redeem',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code,deviceId:customerDeviceId()})});
+      const data=await r.json().catch(()=>({}));
+      if(!r.ok||!data.token)throw Error(data.error||'That code did not work.');
+      access=data.token; save('localStorage','ace.customer.token',access); box.remove();
+      end(BRAND.greeting+' You have '+data.credits+' credits.');
+    }catch(e){ byId('ace-redeem-msg').textContent=e.message; }
+  };
+}
+if(customer){
+  document.title=BRAND.name;
+  const first=document.querySelector('.msg.ace'); if(first)first.textContent=BRAND.greeting;
+  if(!access)showRedeem();
 }
