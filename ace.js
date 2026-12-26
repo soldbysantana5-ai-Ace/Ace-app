@@ -338,14 +338,14 @@ function finishVoiceTurn(){
   const captured=transcript;
   const confirmed=finalWords;
   if(!handsFree || halted || !captured)return;
-  if(!confirmed || captured!==confirmed || pause()==='review'){
+  if(storefront && (!confirmed || captured!==confirmed || pause()==='review')){
     reviewReady=true;halted=true;
     if(active)try{rec.abort();}catch{}
     display('idle','Check the words, then tap Send.');
     input.value=captured;
     return;
   }
-  void send(confirmed,true);
+  void send(confirmed||captured,true);
 }
 function requestRecognitionFinal(){
   if(!handsFree || halted || !transcript || finishingTurn)return;
@@ -394,7 +394,7 @@ if (rec) {
     transcript=(prefix+' '+results.map(r=>r[0].transcript).join(' ')).trim();
     finalWords=(prefix+' '+results.filter(r=>r.isFinal).map(r=>r[0].transcript).join(' ')).trim();
     if (!transcript) return;
-    if (/^(?:ace[,. ]+)?(?:stop talking|be quiet|shut up|deja de hablar|silencio|cállate)[.!?]*$/i.test(finalWords)) return end();
+    if (/^(?:ace[,. ]+)?(?:stop talking|stop|be quiet|shut up|hang up|goodbye|that's enough|that is enough|deja de hablar|silencio|cállate|para)[.!?]*$/i.test(finalWords)) return end();
     byId('status-text').textContent=transcript.slice(-100);
     clearTimeout(voiceGuard);
     // Some mobile speech engines omit speechend; wait for transcript activity to settle.
@@ -404,6 +404,9 @@ if (rec) {
   };
   rec.onerror=e=>{
     if(halted || !handsFree || ['aborted','no-speech'].includes(e.error)) return;
+    if(!storefront && !['not-allowed','service-not-allowed'].includes(e.error)){
+      active=false; display('idle','Mic hiccup — listening again…'); schedule(); return;
+    }
     end(e.error==='not-allowed' || e.error==='service-not-allowed' ? 'Mic access denied. Allow the mic or type below.' : 'Mic unavailable. You can still type below.');
   };
   rec.onend=()=>{
@@ -463,7 +466,14 @@ async function speakOnline(text,selection) {
       finally{if(onlineSource===source){onlineSource=null;mouth(false);}source.disconnect();}
     }
     if(onlineJob===controller)reset();
-  }catch{if(onlineJob===controller)end('Ace voice is unavailable. You can still read or type.');}
+  }catch{if(onlineJob===controller){
+    if(!storefront && handsFree && synth && window.SpeechSynthesisUtterance){
+      const u=new SpeechSynthesisUtterance(spokenText(text)||text); u.lang='en-US'; spoken=u;
+      display('speaking','Ace is speaking…');
+      u.onend=u.onerror=()=>{if(spoken===u){spoken=null;reset();}};
+      try{synth.speak(u);}catch{spoken=null;reset();}
+    } else end('Ace voice is unavailable. You can still read or type.');
+  }}
   finally{if(onlineJob===controller)onlineJob=null;}
 }
 function speak(text) {
@@ -487,6 +497,7 @@ function speak(text) {
   try { synth.speak(utter); } catch { done(); }
 }
 function reset(label) {
+  if(!storefront && handsFree){halted=false;reviewReady=false;}
   if(state==='speaking')micReady=Date.now()+450;
   display('idle',label || (handsFree ? 'Getting the mic ready…' : 'Type or tap Live'));
   schedule();
@@ -620,7 +631,7 @@ async function send(raw,voice=false) {
       loader.replaceChildren(data.reply.slice(0,start),link,data.reply.slice(start+signup[2].length));
     }
     request=null;
-    if(!storefront && (read('localStorage','ace.askSpeech')==='yes' || /\b(private|confidential|secret|privad[oa]|confidencial)\b/i.test(text)) && !confirm('Read this reply out loud?'))end('Reply on screen only.');
+    if(!storefront && !handsFree && (read('localStorage','ace.askSpeech')==='yes' || /\b(private|confidential|secret|privad[oa]|confidencial)\b/i.test(text)) && !confirm('Read this reply out loud?'))end('Reply on screen only.');
     else speak(data.reply);
   } catch(error) {
     request=null;
