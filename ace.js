@@ -14,6 +14,34 @@ const requestMessageLimit = storefront ? 11 : 4;
 let lastWarm=0;
 function warmBrain(){ if(storefront||Date.now()-lastWarm<20000)return; lastWarm=Date.now(); fetch(personalServer+'/health',{cache:'no-store'}).catch(()=>{}); }
 byId('ace-img').src = './ace-hooded-gold.webp';
+// A5: Santana can drop in any picture and Ace becomes it (saved on this phone).
+if(!storefront){
+  const savedAvatar=read('localStorage','ace.avatar');
+  if(savedAvatar) byId('ace-img').src=savedAvatar;
+  const label=document.createElement('label');
+  label.textContent='Ace avatar — pick a picture and he becomes it ';
+  const file=document.createElement('input');
+  file.type='file'; file.accept='image/*'; file.id='ace-avatar-file';
+  const reset=document.createElement('button');
+  reset.type='button'; reset.textContent='Back to original Ace';
+  reset.onclick=()=>{ save('localStorage','ace.avatar',''); byId('ace-img').src='./ace-hooded-gold.webp'; };
+  file.onchange=()=>{
+    const f=file.files?.[0]; if(!f)return;
+    const url=URL.createObjectURL(f), img=new Image();
+    img.onload=()=>{
+      const scale=Math.min(1,640/Math.max(img.width,img.height));
+      const c=document.createElement('canvas');
+      c.width=Math.round(img.width*scale); c.height=Math.round(img.height*scale);
+      c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+      const data=c.toDataURL('image/jpeg',.85);
+      byId('ace-img').src=data; save('localStorage','ace.avatar',data);
+      URL.revokeObjectURL(url);
+    };
+    img.src=url;
+  };
+  label.append(file,reset);
+  byId('voice').closest('label').before(label);
+}
 goSettings.hidden = storefront;
 if (storefront) document.querySelector('h1').textContent = 'Ace · Sold by Santana';
 const read = (area, key) => { try { return window[area].getItem(key) || ''; } catch { return ''; } };
