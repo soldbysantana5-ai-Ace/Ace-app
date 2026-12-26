@@ -396,7 +396,8 @@ if (rec) {
   rec.onspeechend=()=>{speechInProgress=false;waitForPause();};
   rec.onstart=()=>{ restartDelay=300; if(handsFree && !halted && (state==='idle'||keepMicOpen())) display('listening','Listening…'); else if(!keepMicOpen()) try { rec.abort(); } catch {} };
   rec.onresult=e=>{
-    if (!handsFree || halted) return;
+    if (!handsFree) return;
+    if (halted && state!=='speaking' && state!=='thinking' && !request) return;
     if (!keepMicOpen() && state!=='listening') return;
     if(wakeOnly){
       const last=e.results[e.results.length-1];
@@ -710,7 +711,7 @@ async function send(raw,voice=false) {
     else reset();
   } finally { clearTimeout(timeout); if(request===job) request=null; }
 }
-byId('avatar-ring').addEventListener('click',()=>setBob(!byId('avatar-ring').hasAttribute('data-bobbing')));
+byId('avatar-ring').addEventListener('click',()=>{ if(state==='speaking'||state==='thinking'||request) return stopAceTalking(); setBob(!byId('avatar-ring').hasAttribute('data-bobbing')); });
 mic.addEventListener('click',()=>{
   if (handsFree) return end();
   const fixed=!storefront && preset(chosenVoice);
