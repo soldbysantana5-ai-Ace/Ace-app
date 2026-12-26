@@ -415,7 +415,7 @@ body[data-ace-theme="graphite"] #ace-panel{background:#1a1b20}
 body[data-ace-theme="graphite"] #ace-panel :is(#stage,#chat){background-color:#25262d;background-image:none}
 
 /* X4: on a phone Ace fills the whole phone section, not a floating desktop panel. */
-@media (max-width:700px){
+@media (max-width:700px), (hover:none) and (pointer:coarse){
   #ace-panel,#ace-panel[data-panel-size=compact],#ace-panel[data-panel-size=expanded]{
     left:0 !important;top:0 !important;width:100vw !important;height:100dvh !important;
     max-height:100dvh !important;--panel-height:100dvh;border:0;border-radius:0;box-shadow:none;
@@ -556,7 +556,7 @@ body[data-ace-theme="graphite"] #ace-panel :is(#stage,#chat){background-color:#2
 <script src="./ace-voice-samples.js" defer></script>
   <script src="./ace-protocol.js?v=1" defer></script>
   <script src="./ace.js?v=personal-voice-1" defer></script>
-  <script src="./ace-panel.js?v=full-phone-1" defer></script>
+  <script src="./ace-panel.js?v=full-phone-2" defer></script>
   <script src="./ace-phone.js?v=1" defer></script>
 <script>
 (() => {

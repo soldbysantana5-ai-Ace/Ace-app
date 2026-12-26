@@ -3,7 +3,7 @@
   const panel = byId('ace-panel'), handle = byId('ace-drag'), reopen = byId('ace-reopen');
   if (!panel || !handle || !reopen) return;
   const margin = 8;
-  const phoneFull = () => window.matchMedia('(max-width:700px)').matches;
+  const phoneFull = () => window.matchMedia('(max-width:700px), (hover:none) and (pointer:coarse)').matches;
   let snapped = null, drag = null, size = 1;
   const smaller=byId('ace-smaller'), larger=byId('ace-larger');
   function resize(step){
