@@ -3,6 +3,7 @@
   const panel = byId('ace-panel'), handle = byId('ace-drag'), reopen = byId('ace-reopen');
   if (!panel || !handle || !reopen) return;
   const margin = 8;
+  const phoneFull = () => window.matchMedia('(max-width:700px)').matches;
   let snapped = null, drag = null, size = 1;
   const smaller=byId('ace-smaller'), larger=byId('ace-larger');
   function resize(step){
@@ -31,6 +32,7 @@
   function fit() {
     const v = viewport();
     panel.style.setProperty('--viewport-height', v.height + 'px');
+    if (phoneFull()) { snapped=null; panel.style.removeProperty('--panel-x'); panel.style.removeProperty('--panel-y'); return; }
     if (panel.hidden) return;
     const r = panel.getBoundingClientRect();
     if (snapped || r.top < v.top + margin || r.bottom > v.top + v.height - margin ||
@@ -39,7 +41,7 @@
     }
   }
   handle.addEventListener('pointerdown', e => {
-    if (!e.isPrimary || e.button !== 0) return;
+    if (phoneFull() || !e.isPrimary || e.button !== 0) return;
     const r = panel.getBoundingClientRect();
     drag = { id:e.pointerId, x:e.clientX-r.left, y:e.clientY-r.top };
     handle.setPointerCapture(e.pointerId);
@@ -51,6 +53,7 @@
     handle.addEventListener(event,e => { if (drag?.id===e.pointerId) drag=null; });
   }
   handle.addEventListener('keydown', e => {
+    if (phoneFull()) return;
     if (e.key === 'Home') {
       e.preventDefault(); snapped=null;
       panel.style.removeProperty('--panel-x'); panel.style.removeProperty('--panel-y'); fit();
@@ -69,7 +72,7 @@
     reopen.hidden=false;
     reopen.focus();
   }
-  byId('ace-minimize').addEventListener('click',()=>hide(false));
+  [byId('ace-minimize'),byId('ace-minimize-header')].forEach(b=>b?.addEventListener('click',()=>hide(false)));
   byId('ace-close').addEventListener('click',()=>hide(true));
   reopen.addEventListener('click',()=>{
     panel.hidden=false;
