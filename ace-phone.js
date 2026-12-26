@@ -22,7 +22,7 @@
   };
   const normalize = value => {
     const result=String(value||'').replace(/[\s().-]/g,'');
-    return /^\+[1-9]\d{7,14}$/.test(result)?result:null;
+    if(/^\d{10}$/.test(result))return '+1'+result; if(/^1\d{10}$/.test(result))return '+'+result; return /^\+[1-9]\d{7,14}$/.test(result)?result:null;
   };
   action.addEventListener('change',()=>{
     $('ace-phone-content-label').textContent=action.value==='sms'?'Exact text message':'Call purpose / script';
@@ -34,7 +34,7 @@
     event.preventDefault();
     const to=normalize(number.value);
     if(!to){show('Enter a phone number with the country code, such as +1…');return;}
-    if(!name.value.trim() || !content.value.trim()){show('Enter the recipient and message or call purpose.');return;}
+    if(!name.value.trim() || (action.value==='sms' && !content.value.trim())){show('Enter the recipient'+(action.value==='sms'?' and message.':'.'));return;}
     approvedDraft={action:action.value,to,recipient:name.value.trim(),content:content.value.trim()};
     review.replaceChildren();
     const intro=document.createElement('p');
