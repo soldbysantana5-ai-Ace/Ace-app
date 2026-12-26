@@ -633,15 +633,15 @@ function personalAction(raw) {
   if(/\bplaylist\b/i.test(q)){
     const key=/chill|relax|mellow|smooth/.test(q)?'chill':/hype|workout|gym|party|turn up/.test(q)?'hype':/old ?school|throwback|classic hip/.test(q)?'oldschool':/spanish|reggaeton|salsa|latin/.test(q)?'spanish':/rock/.test(q)?'rock':'chill';
     const [name,tracks]=PLAYLISTS[key]; setBob(true);
-    return ['Built you the '+name+', Santana. Tap to play it on Spotify — I\'ll bob my head while it rides.','Play '+name,'https://open.spotify.com/search/'+encodeURIComponent(name+' playlist'),tracks.map((s,i)=>(i+1)+'. '+s).join('\n'),'https://www.youtube-nocookie.com/embed?listType=search&list='+encodeURIComponent(name+' playlist mix')+'&autoplay=1'];
+    return ['Built you the '+name+', Santana. Tap to play it on Spotify — I\'ll bob my head while it rides.','Play '+name,'https://open.spotify.com/search/'+encodeURIComponent(name+' playlist'),tracks.map((s,i)=>(i+1)+'. '+s).join('\n'),'https://w.soundcloud.com/player/?url='+encodeURIComponent('https://soundcloud.com/search?q='+name+' playlist mix')+'&auto_play=true&visual=true'];
   }
   const music=q.match(/^(?:play|put on|search for) (.+?)(?: on (spotify|youtube|suno))?$/i);
   if(music && !/^(?:a |the )?(?:chill|hype|old school|spanish|rock) playlist$/i.test(music[1])){
     setBob(true);
-    const song=music[1], where=(music[2]||'youtube').toLowerCase();
+    let song=music[1].replace(/^me (?:some )?/i,''); if(/^(?:music|some music|a song|something)$/i.test(song)) song='chill hits mix'; const where=(music[2]||'youtube').toLowerCase();
     if(where==='spotify') return ['Playing it through Spotify, Santana — tap and it rides. I\'ll bob along.','Play on Spotify','https://open.spotify.com/search/'+encodeURIComponent(song)];
     if(where==='suno') return ['Opening Suno for you, Santana.','Open Suno','https://suno.com/search?q='+encodeURIComponent(song)];
-    return ['Got you, Santana — playing '+song+' right here. I\'ll bob along.','Open on YouTube','https://www.youtube.com/results?search_query='+encodeURIComponent(song),null,'https://www.youtube-nocookie.com/embed?listType=search&list='+encodeURIComponent(song)+'&autoplay=1'];
+    return ['Got you, Santana — playing '+song+' right here. Tap the player if it needs a nudge. I\'ll bob along.','Open on YouTube','https://www.youtube.com/results?search_query='+encodeURIComponent(song),null,'https://w.soundcloud.com/player/?url='+encodeURIComponent('https://soundcloud.com/search?q='+song)+'&auto_play=true&visual=true'];
   }
   if(/^(?:open|show|view|check) (?:my )?(?:google )?calendar$/i.test(q)) return ['Tap to view your calendar. I can’t read your events here.','Google Calendar','https://calendar.google.com/'];
   if(/^(?:remind me|set a reminder)\b/i.test(q)) return calendarDraft(q);
