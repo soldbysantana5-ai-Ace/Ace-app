@@ -413,6 +413,15 @@ body[data-ace-theme="midnight"] #ace-panel{background:#0c172c}
 body[data-ace-theme="midnight"] #ace-panel :is(#stage,#chat){background-color:#101e35;background-image:none}
 body[data-ace-theme="graphite"] #ace-panel{background:#1a1b20}
 body[data-ace-theme="graphite"] #ace-panel :is(#stage,#chat){background-color:#25262d;background-image:none}
+
+/* X4: on a phone Ace fills the whole phone section, not a floating desktop panel. */
+@media (max-width:700px){
+  #ace-panel,#ace-panel[data-panel-size=compact],#ace-panel[data-panel-size=expanded]{
+    left:0 !important;top:0 !important;width:100vw !important;height:100dvh !important;
+    max-height:100dvh !important;--panel-height:100dvh;border:0;border-radius:0;box-shadow:none;
+  }
+  #ace-reopen{left:0;right:0;bottom:0;width:100%;min-height:54px;border-radius:18px 18px 0 0}
+}
 </style>
 </head>
 <body>
@@ -422,7 +431,7 @@ body[data-ace-theme="graphite"] #ace-panel :is(#stage,#chat){background-color:#2
       <button type="button" id="settings-btn" class="ace-menu-button" aria-label="Settings" aria-haspopup="dialog" aria-controls="settings"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor"><circle cx="8" cy="5" r="1.6"/><circle cx="16" cy="5" r="1.6"/><circle cx="8" cy="12" r="1.6"/><circle cx="16" cy="12" r="1.6"/><circle cx="8" cy="19" r="1.6"/><circle cx="16" cy="19" r="1.6"/></svg></button>
     </div>
     <h1 id="ace-panel-title"><button type="button" id="ace-drag" aria-label="ACE. Drag or use arrow keys to move. Home resets position." title="Drag to move Ace">ACE</button></h1>
-    <div id="ace-panel-tools"><button type="button" id="ace-open-tools" class="ace-menu-button" aria-label="Tools" aria-haspopup="dialog" aria-controls="ace-tools-tray"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor"><circle cx="8" cy="5" r="1.6"/><circle cx="16" cy="5" r="1.6"/><circle cx="8" cy="12" r="1.6"/><circle cx="16" cy="12" r="1.6"/><circle cx="8" cy="19" r="1.6"/><circle cx="16" cy="19" r="1.6"/></svg></button></div>
+    <div id="ace-panel-tools"><button type="button" id="ace-minimize-header" class="ace-menu-button" aria-label="Minimize Ace" title="Minimize">&#8722;</button><button type="button" id="ace-open-tools" class="ace-menu-button" aria-label="Tools" aria-haspopup="dialog" aria-controls="ace-tools-tray"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor"><circle cx="8" cy="5" r="1.6"/><circle cx="16" cy="5" r="1.6"/><circle cx="8" cy="12" r="1.6"/><circle cx="16" cy="12" r="1.6"/><circle cx="8" cy="19" r="1.6"/><circle cx="16" cy="19" r="1.6"/></svg></button></div>
   </header>
 
   <div id="stage">
@@ -436,7 +445,7 @@ body[data-ace-theme="graphite"] #ace-panel :is(#stage,#chat){background-color:#2
   </div>
 
   <div id="chat" role="log" aria-live="polite">
-    <div class="msg ace">What’s up, Enrique?</div>
+    <div class="msg ace">What’s up, Santana?</div>
   </div>
 
   <form id="form">
@@ -547,7 +556,7 @@ body[data-ace-theme="graphite"] #ace-panel :is(#stage,#chat){background-color:#2
 <script src="./ace-voice-samples.js" defer></script>
   <script src="./ace-protocol.js?v=1" defer></script>
   <script src="./ace.js?v=personal-voice-1" defer></script>
-  <script src="./ace-panel.js?v=spanish-header-1" defer></script>
+  <script src="./ace-panel.js?v=full-phone-1" defer></script>
   <script src="./ace-phone.js?v=1" defer></script>
 <script>
 (() => {
