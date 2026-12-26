@@ -636,12 +636,23 @@ function personalAction(raw) {
   if(/^(?:open|show|view|check) (?:my )?(?:google )?calendar$/i.test(q)) return ['Tap to view your calendar. I can’t read your events here.','Google Calendar','https://calendar.google.com/'];
   if(/^(?:remind me|set a reminder)\b/i.test(q)) return calendarDraft(q);
   if(/^set (?:an? )?alarm\b/i.test(q)) return ['No alarm set. Open Clock on your phone to set it.'];
-  const phone=q.match(/^(call|text) (\+?[\d ()-]{7,22})(?: (.+))?$/i);
+  const contacts=()=>{try{return JSON.parse(read('localStorage','ace.contacts')||'{}')}catch{return{}}};
+  const saveContact=q.match(/^([a-z][a-z ]*?)(?:'s)? number is (\+?[\d ()-]{7,22})$/i);
+  if(saveContact){
+    const num=saveContact[2].replace(/[ ()-]/g,'');
+    if(!/^\+?\d{7,15}$/.test(num)) return ['That number does not look right, Santana.'];
+    const all=contacts(); all[saveContact[1].trim().toLowerCase()]=num;
+    save('localStorage','ace.contacts',JSON.stringify(all));
+    return ['Saved '+saveContact[1].trim()+' — say "call '+saveContact[1].trim()+'" anytime.'];
+  }
+  const phone=q.match(/^(call|text) (.+)$/i);
   if(phone){
-    const number=phone[2].replace(/[ ()-]/g,'');
-    if(!/^\+?\d{7,15}$/.test(number)) return;
-    if(/^call$/i.test(phone[1])&&!phone[3]) return ['Review the number and place the call in Phone.','Dial '+number,'tel:'+number];
-    if(/^text$/i.test(phone[1])) return ['Review and send in Messages.','Text '+number,'sms:'+number+(phone[3]?'?body='+encodeURIComponent(phone[3]):'')];
+    const who=phone[2].trim(), digits=who.replace(/[ ()-]/g,'');
+    const known=contacts()[who.toLowerCase()];
+    const number=/^\+?\d{7,15}$/.test(digits)?digits:known;
+    if(!number) return ['I do not have '+who+'\'s number yet, Santana. Tell me: "'+who+'\'s number is" and the number, and I will save it.'];
+    if(/^call$/i.test(phone[1])) return ['Tap to call '+(known?who:number)+'.','Call '+(known?who:number),'tel:'+number];
+    return ['Tap to text '+(known?who:number)+'.','Text '+(known?who:number),'sms:'+number];
   }
   const email=cmd.match(/^email ([\w.+-]+@[\w.-]+\.[a-z]{2,})(?: (.+))?$/i);
   if(email) return ['Review and send in your email app.','Email '+email[1],'mailto:'+encodeURIComponent(email[1]).replace('%40','@')+'?body='+encodeURIComponent(email[2]||'')];
