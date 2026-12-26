@@ -91,7 +91,7 @@ async function rememberDevice(code){
 }
 let chosenVoice = read('localStorage','ace.voice');
 const synth = window.speechSynthesis;
-const presets={ 'ace-en':{lang:'en-US',label:'Guy · US English · Microsoft neural'}, 'ace-es':{lang:'es-MX',label:'Jorge · Español · Microsoft neural'} };
+const presets={ 'ace-en':{lang:'en-US',label:'Ace · Natural conversational'}, 'ace-es':{lang:'es-MX',label:'Ace · Español natural'} };
 const preset=v=>Object.hasOwn(presets,v)?presets[v]:null;
 let cloudEnabled=!storefront && read('localStorage','ace.voiceOnline')==='yes';
 let previewAudio, speakerContext, onlineJob, onlineSource;
@@ -462,10 +462,10 @@ function splitSpeech(text){
   const result=[];
   let remaining=clean;
   while(remaining && result.length<12){
-    const cut=remaining.slice(0,185), space=cut.lastIndexOf(' ');
+    const cut=remaining.slice(0,600), space=cut.lastIndexOf(' ');
     const boundary=[...cut.matchAll(/[.!?][”’"']?(?=\s|$)/g)].at(-1);
     const sentenceEnd=boundary?boundary.index+boundary[0].length:0;
-    const n=remaining.length<=185?remaining.length:sentenceEnd>=55?sentenceEnd:space>=25?space:185;
+    const n=remaining.length<=600?remaining.length:sentenceEnd>=180?sentenceEnd:space>=80?space:600;
     result.push(remaining.slice(0,n));remaining=remaining.slice(n).trimStart();
   }
   return result;
@@ -478,7 +478,7 @@ async function speakOnline(text,selection) {
     const parts=splitSpeech(text);
     async function prepare(part){
       if(controller.signal.aborted || !handsFree)return;
-      const r=await fetch(personalServer+'/api/ace-personal-voice',{method:'POST',signal:AbortSignal.any([controller.signal,AbortSignal.timeout(15000)]),headers:{Authorization:'Bearer '+access,'Content-Type':'application/json'},body:JSON.stringify({voice:selection,text:part,consent:true})});
+      const r=await fetch(personalServer+'/api/ace-personal-voice',{method:'POST',signal:AbortSignal.any([controller.signal,AbortSignal.timeout(30000)]),headers:{Authorization:'Bearer '+access,'Content-Type':'application/json'},body:JSON.stringify({voice:selection,text:part,consent:true})});
       if(r.status===401)forgetAccess();
       if(!r.ok || !r.headers.get('content-type')?.startsWith('audio/'))throw new Error('Voice unavailable');
       return speakerContext.decodeAudioData(await r.arrayBuffer());
