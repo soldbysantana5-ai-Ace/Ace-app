@@ -421,7 +421,9 @@ body[data-ace-theme="graphite"] #ace-panel :is(#stage,#chat){background-color:#2
     max-height:100dvh !important;--panel-height:100dvh;border:0;border-radius:0;box-shadow:none;
   }
   #ace-reopen{left:0;right:0;bottom:0;width:100%;min-height:54px;border-radius:18px 18px 0 0}
-  /* Desktop-width phone browsers shrink everything; scale Ace and text back up. */
+}
+/* Desktop-width phone browsers (Motorola) shrink everything; scale back up there only, Samsung untouched. */
+@media (hover:none) and (pointer:coarse) and (min-width:701px){
   #ace-panel header{min-height:64px}
   #ace-panel-title{font-size:clamp(19px,4.6vw,34px)}
   #ace-panel header .ace-menu-button,#ace-panel header #ace-drag{min-width:52px;min-height:52px}
