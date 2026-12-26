@@ -421,6 +421,16 @@ body[data-ace-theme="graphite"] #ace-panel :is(#stage,#chat){background-color:#2
     max-height:100dvh !important;--panel-height:100dvh;border:0;border-radius:0;box-shadow:none;
   }
   #ace-reopen{left:0;right:0;bottom:0;width:100%;min-height:54px;border-radius:18px 18px 0 0}
+  /* Desktop-width phone browsers shrink everything; scale Ace and text back up. */
+  #ace-panel header{min-height:64px}
+  #ace-panel-title{font-size:clamp(19px,4.6vw,34px)}
+  #ace-panel header .ace-menu-button,#ace-panel header #ace-drag{min-width:52px;min-height:52px}
+  :where(main,#ace-panel):not(:has(#speaker-btn[aria-pressed=true])) #stage #avatar-ring,
+  #ace-panel:not(:has(#speaker-btn[aria-pressed=true])) #stage #avatar-ring{--ace-width:min(58vw,440px) !important}
+  #stage #status-text{font-size:clamp(14px,3.4vw,24px)}
+  #chat .msg{font-size:clamp(16px,4.2vw,27px);line-height:1.45}
+  #form #input{font-size:clamp(16px,4.2vw,27px)}
+  #form #speaker-btn,#form #send-btn{min-height:56px;font-size:clamp(15px,3.8vw,24px);padding-inline:20px}
 }
 </style>
 </head>
