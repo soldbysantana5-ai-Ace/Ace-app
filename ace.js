@@ -341,6 +341,16 @@ function end(label='Live voice off') {
   if (request?.voice) request.controller.abort();
   display(request && !request.voice ? 'thinking' : 'idle',label);
 }
+const INTERRUPT=/\b(?:hold up|hold on|stop|chill|wait a minute|wait wait|pause|be quiet|shut up|ace stop|stop talking|that's enough|that is enough|para|espera|cállate|silencio)\b/i;
+function stopAceTalking(){
+  // Santana barged in: cut the voice mid-sentence, stay in Live, listen to him.
+  if(onlineJob){onlineJob.abort();onlineJob=null;}
+  if(onlineSource){try{onlineSource.stop();}catch{}onlineSource=null;}
+  spoken=null; try{synth?.cancel();}catch{}
+  if(request?.voice){try{request.controller.abort();}catch{}request=null;}
+  mouth(false); transcript='';finalWords='';turnFinal='';halted=false;micReady=0;
+  display('listening','Listening…');
+}
 function finishVoiceTurn(){
   clearTimeout(timer);clearTimeout(voiceGuard);clearTimeout(finishGuard);
   const captured=transcript;
@@ -402,9 +412,15 @@ if (rec) {
       add(greeting,'ace');speak(greeting);return;
     }
     if(keepMicOpen()){
-      // Ignore anything heard while Ace is thinking/speaking (echo), and for a
-      // short guard after he stops. The recognizer stays open the whole time.
-      if(request || state==='thinking' || state==='speaking' || Date.now()<micReady) return;
+      // While Ace talks/thinks, ignore echo — EXCEPT Santana barging in:
+      // "hold up", "stop", "chill" cuts Ace off mid-sentence, Live stays on.
+      if(request || state==='thinking' || state==='speaking'){
+        let heard='';
+        for(let i=e.resultIndex;i<e.results.length;i++) heard=(heard+' '+e.results[i][0].transcript).trim();
+        if(INTERRUPT.test(heard)) stopAceTalking();
+        return;
+      }
+      if(Date.now()<micReady) return;
       let interim='';
       for(let i=e.resultIndex;i<e.results.length;i++){
         const r=e.results[i];
@@ -419,7 +435,8 @@ if (rec) {
       finalWords=(prefix+' '+results.filter(r=>r.isFinal).map(r=>r[0].transcript).join(' ')).trim();
     }
     if (!transcript) return;
-    if (/^(?:ace[,. ]+)?(?:stop talking|stop|be quiet|shut up|hang up|goodbye|that's enough|that is enough|deja de hablar|silencio|cállate|para)[.!?]*$/i.test(finalWords)) return end();
+    if (/^(?:ace[,. ]+)?(?:hang up|goodbye)[.!?]*$/i.test(finalWords)) return end();
+    if (/^(?:ace[,. ]+)?(?:hold up|hold on|stop|chill|pause|be quiet|shut up|stop talking|that's enough|that is enough|deja de hablar|silencio|cállate|para)[.!?]*$/i.test(finalWords)){ transcript='';finalWords='';turnFinal=''; display('listening','Listening…'); return; }
     byId('status-text').textContent=transcript.slice(-100);
     clearTimeout(voiceGuard);
     // Some mobile speech engines omit speechend; wait for transcript activity to settle.
