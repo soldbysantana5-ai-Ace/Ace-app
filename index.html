@@ -434,6 +434,11 @@ body[data-ace-theme="graphite"] #ace-panel :is(#stage,#chat){background-color:#2
   #form #input{font-size:clamp(16px,4.2vw,27px)}
   #form #speaker-btn,#form #send-btn{min-height:56px;font-size:clamp(15px,3.8vw,24px);padding-inline:20px}
 }
+
+/* D3: Ace bobs his head to the music. */
+#stage #avatar-ring[data-bobbing]:not([data-talking]){animation:ace-bob .52s ease-in-out infinite;transform-origin:50% 85%}
+@keyframes ace-bob{0%,100%{transform:translateY(0) rotate(-1.4deg)}50%{transform:translateY(-9px) rotate(1.4deg)}}
+@media(prefers-reduced-motion:reduce){#stage #avatar-ring[data-bobbing]{animation:none}}
 </style>
 </head>
 <body>
@@ -567,7 +572,7 @@ body[data-ace-theme="graphite"] #ace-panel :is(#stage,#chat){background-color:#2
 <script src="./storefront-faq.js?v=2" defer></script>
 <script src="./ace-voice-samples.js" defer></script>
   <script src="./ace-protocol.js?v=1" defer></script>
-  <script src="./ace.js?v=speed-g6-1" defer></script>
+  <script src="./ace.js?v=playlist-bob-1" defer></script>
   <script src="./ace-panel.js?v=full-phone-2" defer></script>
   <script src="./ace-phone.js?v=1" defer></script>
 <script>

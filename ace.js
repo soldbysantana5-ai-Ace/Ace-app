@@ -550,6 +550,14 @@ function calendarDraft(q,now=new Date()){
   const stamp=t=>t.toISOString().replace(/[-:]/g,'').split('.')[0]+'Z';
   return ['Review '+d.toLocaleString()+', choose a notification and save in Calendar.','Review reminder',url+encodeURIComponent(m[5])+'&dates='+stamp(d)+'/'+stamp(new Date(+d+900000))];
 }
+function setBob(on){ byId('avatar-ring').toggleAttribute('data-bobbing',!!on); }
+const PLAYLISTS={
+ chill:['Chill Santana Mix',['Bob Marley — Three Little Birds','Bill Withers — Ain\'t No Sunshine','Al Green — Let\'s Stay Together','Sade — Smooth Operator','Marvin Gaye — What\'s Going On','Jack Johnson — Better Together','Norah Jones — Come Away With Me','Otis Redding — Sittin\' On The Dock Of The Bay']],
+ hype:['Hype Santana Mix',['DMX — Party Up','Eminem — Lose Yourself','50 Cent — In Da Club','T.I. — Bring Em Out','Lil Jon — Get Low','Fat Joe — Lean Back','Nelly — Hot In Herre','Outkast — Hey Ya!']],
+ oldschool:['Old School Santana Mix',['Run-DMC — Walk This Way','LL Cool J — Mama Said Knock You Out','Salt-N-Pepa — Push It','Tone Loc — Wild Thing','Young MC — Bust A Move','Digital Underground — The Humpty Dance','Rob Base — It Takes Two','DJ Jazzy Jeff & The Fresh Prince — Summertime']],
+ spanish:['Spanish Santana Mix',['Daddy Yankee — Gasolina','Don Omar — Danza Kuduro','Marc Anthony — Vivir Mi Vida','Shakira — Hips Don\'t Lie','Luis Fonsi — Despacito','J Balvin — Mi Gente','Bad Bunny — Tití Me Preguntó','Karol G — Provenza']],
+ rock:['Rock Santana Mix',['AC/DC — Back In Black','Guns N\' Roses — Sweet Child O\' Mine','Metallica — Enter Sandman','Bon Jovi — Livin\' On A Prayer','Queen — Another One Bites The Dust','Led Zeppelin — Rock And Roll','Journey — Don\'t Stop Believin\'','Tom Petty — Free Fallin\'']],
+};
 function personalAction(raw) {
   const cmd=raw.trim().replace(/^(?:hey\s+)?ace[, ]+/i,'').replace(/^please\s+/i,'');
   const localStyle=styleCommand(cmd);
@@ -570,8 +578,15 @@ function personalAction(raw) {
   }
   const q=cmd.replace(/[.!?]+$/,'');
   if(/^(?:show|list|open) (?:my )?(?:notes|memory)$/i.test(q)) return [notes?'Here are your saved notes.':'No saved notes in this browser.',null,null,notes];
+  if(/^(?:stop bobbing|stop vibing|cut the music|music off)$/i.test(q)){ setBob(false); return ['Alright, head still.']; }
+  if(/^(?:bob your head|vibe(?: with me)?|chill to the music|feel the music)$/i.test(q)){ setBob(true); return ['Say less. I\'m vibing with you, Santana.']; }
+  if(/\bplaylist\b/i.test(q)){
+    const key=/chill|relax|mellow|smooth/.test(q)?'chill':/hype|workout|gym|party|turn up/.test(q)?'hype':/old ?school|throwback|classic hip/.test(q)?'oldschool':/spanish|reggaeton|salsa|latin/.test(q)?'spanish':/rock/.test(q)?'rock':'chill';
+    const [name,tracks]=PLAYLISTS[key]; setBob(true);
+    return ['Built you the '+name+', Santana. Tap to play it on Spotify — I\'ll bob my head while it rides.','Play '+name,'https://open.spotify.com/search/'+encodeURIComponent(name+' playlist'),tracks.map((s,i)=>(i+1)+'. '+s).join('\n')];
+  }
   const music=q.match(/^(?:play|search for) (.+) on (spotify|youtube)$/i);
-  if(music) return ['Tap to choose a result and start playback.',music[2],(/spotify/i.test(music[2])?'https://open.spotify.com/search/':'https://www.youtube.com/results?search_query=')+encodeURIComponent(music[1])];
+  if(music){ setBob(true); return ['Tap to choose a result and start playback. I\'ll bob along.',music[2],(/spotify/i.test(music[2])?'https://open.spotify.com/search/':'https://www.youtube.com/results?search_query=')+encodeURIComponent(music[1])]; }
   if(/^(?:open|show|view|check) (?:my )?(?:google )?calendar$/i.test(q)) return ['Tap to view your calendar. I can’t read your events here.','Google Calendar','https://calendar.google.com/'];
   if(/^(?:remind me|set a reminder)\b/i.test(q)) return calendarDraft(q);
   if(/^set (?:an? )?alarm\b/i.test(q)) return ['No alarm set. Open Clock on your phone to set it.'];
@@ -678,6 +693,7 @@ async function send(raw,voice=false) {
     else reset();
   } finally { clearTimeout(timeout); if(request===job) request=null; }
 }
+byId('avatar-ring').addEventListener('click',()=>setBob(!byId('avatar-ring').hasAttribute('data-bobbing')));
 mic.addEventListener('click',()=>{
   if (handsFree) return end();
   const fixed=!storefront && preset(chosenVoice);
