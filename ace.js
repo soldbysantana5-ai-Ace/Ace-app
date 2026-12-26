@@ -624,15 +624,21 @@ function personalAction(raw) {
   }
   const q=cmd.replace(/[.!?]+$/,'');
   if(/^(?:show|list|open) (?:my )?(?:notes|memory)$/i.test(q)) return [notes?'Here are your saved notes.':'No saved notes in this browser.',null,null,notes];
-  if(/^(?:stop bobbing|stop vibing|cut the music|music off)$/i.test(q)){ setBob(false); return ['Alright, head still.']; }
+  if(/^(?:stop bobbing|stop vibing|cut the music|music off|stop music|stop the music)$/i.test(q)){ setBob(false); document.getElementById('ace-player')?.remove(); return ['Music off. Head still.']; }
   if(/^(?:bob your head|vibe(?: with me)?|chill to the music|feel the music)$/i.test(q)){ setBob(true); return ['Say less. I\'m vibing with you, Santana.']; }
   if(/\bplaylist\b/i.test(q)){
     const key=/chill|relax|mellow|smooth/.test(q)?'chill':/hype|workout|gym|party|turn up/.test(q)?'hype':/old ?school|throwback|classic hip/.test(q)?'oldschool':/spanish|reggaeton|salsa|latin/.test(q)?'spanish':/rock/.test(q)?'rock':'chill';
     const [name,tracks]=PLAYLISTS[key]; setBob(true);
-    return ['Built you the '+name+', Santana. Tap to play it on Spotify — I\'ll bob my head while it rides.','Play '+name,'https://open.spotify.com/search/'+encodeURIComponent(name+' playlist'),tracks.map((s,i)=>(i+1)+'. '+s).join('\n')];
+    return ['Built you the '+name+', Santana. Tap to play it on Spotify — I\'ll bob my head while it rides.','Play '+name,'https://open.spotify.com/search/'+encodeURIComponent(name+' playlist'),tracks.map((s,i)=>(i+1)+'. '+s).join('\n'),'https://www.youtube-nocookie.com/embed?listType=search&list='+encodeURIComponent(name+' playlist mix')+'&autoplay=1'];
   }
-  const music=q.match(/^(?:play|search for) (.+) on (spotify|youtube)$/i);
-  if(music){ setBob(true); return ['Tap to choose a result and start playback. I\'ll bob along.',music[2],(/spotify/i.test(music[2])?'https://open.spotify.com/search/':'https://www.youtube.com/results?search_query=')+encodeURIComponent(music[1])]; }
+  const music=q.match(/^(?:play|put on|search for) (.+?)(?: on (spotify|youtube|suno))?$/i);
+  if(music && !/^(?:a |the )?(?:chill|hype|old school|spanish|rock) playlist$/i.test(music[1])){
+    setBob(true);
+    const song=music[1], where=(music[2]||'youtube').toLowerCase();
+    if(where==='spotify') return ['Playing it through Spotify, Santana — tap and it rides. I\'ll bob along.','Play on Spotify','https://open.spotify.com/search/'+encodeURIComponent(song)];
+    if(where==='suno') return ['Opening Suno for you, Santana.','Open Suno','https://suno.com/search?q='+encodeURIComponent(song)];
+    return ['Got you, Santana — playing '+song+' right here. I\'ll bob along.','Open on YouTube','https://www.youtube.com/results?search_query='+encodeURIComponent(song),null,'https://www.youtube-nocookie.com/embed?listType=search&list='+encodeURIComponent(song)+'&autoplay=1'];
+  }
   if(/^(?:open|show|view|check) (?:my )?(?:google )?calendar$/i.test(q)) return ['Tap to view your calendar. I can’t read your events here.','Google Calendar','https://calendar.google.com/'];
   if(/^(?:remind me|set a reminder)\b/i.test(q)) return calendarDraft(q);
   if(/^set (?:an? )?alarm\b/i.test(q)) return ['No alarm set. Open Clock on your phone to set it.'];
@@ -670,7 +676,7 @@ async function send(raw,voice=false) {
   }
   const action=!storefront && personalAction(raw);
   if(action){
-    const [reply,label,url,detail]=action;
+    const [reply,label,url,detail,embed]=action;
     add(text,'user'); input.value='';
     const bubble=add(reply,'ace');
     if(detail) { const body=document.createElement('div'); body.style.whiteSpace='pre-wrap'; body.textContent=detail; bubble.append(body); }
@@ -679,6 +685,13 @@ async function send(raw,voice=false) {
       link.href=url; link.textContent=label; link.target='_blank'; link.rel='noopener noreferrer';
       link.style.cssText='display:block;padding:12px;color:#ffd867;text-decoration:underline;overflow-wrap:anywhere';
       bubble.append(link);
+    }
+    if(embed){
+      document.getElementById('ace-player')?.remove();
+      const frame=document.createElement('iframe');
+      frame.id='ace-player'; frame.src=embed; frame.allow='autoplay; encrypted-media; picture-in-picture'; frame.allowFullscreen=true;
+      frame.style.cssText='width:100%;aspect-ratio:16/9;border:0;border-radius:12px;margin-top:8px';
+      bubble.append(frame);
     }
     chat.scrollTop=chat.scrollHeight;
     speak(reply); return;
