@@ -22,6 +22,10 @@ if(!storefront){
   label.textContent='Ace avatar — pick a picture and he becomes it ';
   const file=document.createElement('input');
   file.type='file'; file.accept='image/*'; file.id='ace-avatar-file';
+  const faceReset=document.createElement('button'); faceReset.type='button'; faceReset.textContent='Reset Ace face';
+  faceReset.style.cssText='display:block;margin:6px auto;padding:8px 16px;border-radius:999px;border:1px solid #c9a227;background:#1a1a1a;color:#ffd867;font-weight:700';
+  faceReset.onclick=()=>{ try{localStorage.removeItem('ace.avatar')}catch{} byId('ace-img').src='./ace-hooded-gold.webp'; byId('ace-mouth-frame').style.display=''; };
+  byId('status')?.after(faceReset);
   const reset=document.createElement('button');
   reset.type='button'; reset.textContent='Back to original Ace';
   reset.onclick=()=>{ try{localStorage.removeItem('ace.avatar')}catch{} byId('ace-img').src='./ace-hooded-gold.webp'; byId('ace-mouth-frame').style.display=''; };
