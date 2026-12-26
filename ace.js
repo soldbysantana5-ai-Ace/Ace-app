@@ -10,7 +10,9 @@ byId('icon-fav').href = avatar;
 if (storefront) byId('icon-apple').href = avatar;
 const personalPlaybackRate = 1.2;
 const onlineVoicePlaybackRate = 1;
-const requestMessageLimit = storefront ? 11 : 6;
+const requestMessageLimit = storefront ? 11 : 4;
+let lastWarm=0;
+function warmBrain(){ if(storefront||Date.now()-lastWarm<20000)return; lastWarm=Date.now(); fetch(personalServer+'/health',{cache:'no-store'}).catch(()=>{}); }
 byId('ace-img').src = './ace-hooded-gold.webp';
 goSettings.hidden = storefront;
 if (storefront) document.querySelector('h1').textContent = 'Ace · Sold by Santana';
@@ -169,7 +171,7 @@ byId('settings-form').addEventListener('submit', async event => {
     if(!vault.saveEdits())return;
     dialog.close();
   }
-  if(byId('pause'))save('localStorage','ace.pause.quick.v1',byId('pause').value);
+  if(byId('pause'))save('localStorage','ace.pause.quick.v2',byId('pause').value);
   if(!storefront)chooseStyle(stylePicker.value);
   notes = byId('memory').value.trim().slice(0,3000);
   tasks = byId('tasks').value.trim().slice(0,1500);
@@ -240,7 +242,7 @@ if(!storefront && byId('clear-context'))byId('clear-context').onclick=()=>{
   byId('voice-status').textContent=read('localStorage','ace.recent')?'Could not erase browser storage.':'Recent chat cleared.';
 };
 let transcript = '', prefix='', lastEnded = 0, micReady=0;
-const pause=()=>read('localStorage','ace.pause.quick.v1')||(read('localStorage','ace.pause')==='review'?'review':'1050');
+const pause=()=>read('localStorage','ace.pause.quick.v2')||(read('localStorage','ace.pause')==='review'?'review':'450');
 const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
 const rec = Speech ? new Speech() : null;
 let finalWords='', speechInProgress=false, finishingTurn=false, voiceGuard, finishGuard, reviewReady=false;
@@ -371,7 +373,7 @@ function requestRecognitionFinal(){
     finishVoiceTurn();
   }
 }
-function voicePauseMs(){ return pause()==='review'?3000:Math.max(1000,Number(pause())||1050); }
+function voicePauseMs(){ return pause()==='review'?3000:Math.max(400,Number(pause())||450); }
 function waitForPause(){
   clearTimeout(timer);
   if(!handsFree || halted || !transcript || finishingTurn || wakeOnly)return;
@@ -380,7 +382,7 @@ function waitForPause(){
 }
 if (rec) {
   rec.lang='en-US'; rec.continuous=true; rec.interimResults=true;
-  rec.onspeechstart=()=>{speechInProgress=true;clearTimeout(timer);clearTimeout(voiceGuard);};
+  rec.onspeechstart=()=>{warmBrain();speechInProgress=true;clearTimeout(timer);clearTimeout(voiceGuard);};
   rec.onspeechend=()=>{speechInProgress=false;waitForPause();};
   rec.onstart=()=>{ restartDelay=300; if(handsFree && !halted && (state==='idle'||keepMicOpen())) display('listening','Listening…'); else if(!keepMicOpen()) try { rec.abort(); } catch {} };
   rec.onresult=e=>{
@@ -462,10 +464,12 @@ function splitSpeech(text){
   const result=[];
   let remaining=clean;
   while(remaining && result.length<12){
-    const cut=remaining.slice(0,600), space=cut.lastIndexOf(' ');
-    const boundary=[...cut.matchAll(/[.!?][”’"']?(?=\s|$)/g)].at(-1);
+    const limit=result.length===0?200:600;
+    const cut=remaining.slice(0,limit), space=cut.lastIndexOf(' ');
+    const allBounds=[...cut.matchAll(/[.!?][”’"']?(?=\s|$)/g)];
+    const boundary=result.length===0?allBounds[0]:allBounds.at(-1);
     const sentenceEnd=boundary?boundary.index+boundary[0].length:0;
-    const n=remaining.length<=600?remaining.length:sentenceEnd>=180?sentenceEnd:space>=80?space:600;
+    const n=remaining.length<=limit?remaining.length:sentenceEnd>=(result.length===0?15:40)?sentenceEnd:space>=40?space:limit;
     result.push(remaining.slice(0,n));remaining=remaining.slice(n).trimStart();
   }
   return result;
@@ -641,7 +645,7 @@ async function send(raw,voice=false) {
   try {
     const userMessage={role:'user',content:text};
     const recent=history.slice(1-requestMessageLimit);
-    const messages=[...recent.map(m=>({role:m.role,content:m.content.slice(0,2500)})).filter(m=>m.content.trim()),userMessage];
+    const messages=[...recent.map(m=>({role:m.role,content:m.content.slice(0,1200)})).filter(m=>m.content.trim()),userMessage];
     const response=await fetch(endpoint,{method:'POST',signal:controller.signal,cache:'no-store',headers:{'Content-Type':'application/json',...(storefront?{}:{Authorization:'Bearer '+access})},body:JSON.stringify(storefront?{messages}:{messages,personality:styleId,live:handsFree,memory:notes,tasks,safeguards,language:conversationLanguage(),replyLanguage:conversationLanguage()==='es'?'es-MX':conversationLanguage()==='en'?'en-US':undefined})});
     if (!response.ok) throw new Error(String(response.status));
     const data=await response.json();
@@ -688,7 +692,7 @@ mic.addEventListener('click',()=>{
   }
   if (!storefront && !access) return display('idle','Open Settings and enter your access code first.');
   if (request) return;
-  handsFree=true; display('idle','Starting the mic…'); start();
+  warmBrain(); handsFree=true; display('idle','Starting the mic…'); start();
 });
 form.addEventListener('submit',e=>{e.preventDefault(); void send(input.value,reviewReady && handsFree);});
 document.addEventListener('visibilitychange',()=>{ if(document.hidden && handsFree) end(); });
