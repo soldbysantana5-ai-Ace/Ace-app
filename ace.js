@@ -244,6 +244,10 @@ const pause=()=>read('localStorage','ace.pause.quick.v1')||(read('localStorage',
 const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
 const rec = Speech ? new Speech() : null;
 let finalWords='', speechInProgress=false, finishingTurn=false, voiceGuard, finishGuard, reviewReady=false;
+// S9 no-beep: personal Live keeps ONE continuous recognizer open across turns.
+// Android beeps on every recognition start/stop, so we never stop/start between turns.
+let turnFinal='', restartDelay=300;
+const keepMicOpen=()=>!storefront && handsFree && !wakeOnly;
 let mouthFrame=0, mouthClose;
 function mouthShape(amount){
   const ring=byId('avatar-ring');
@@ -305,11 +309,13 @@ function add(text,role) {
 }
 function schedule() {
   clearTimeout(restart);
-  if (handsFree && !reviewReady && !active && state === 'idle' && !document.hidden) restart=setTimeout(start,Math.max(0,micReady-Date.now(),300-(Date.now()-lastEnded)));
+  if (handsFree && !reviewReady && !active && (state === 'idle' || keepMicOpen()) && !document.hidden) restart=setTimeout(start,Math.max(0,micReady-Date.now(),restartDelay-(Date.now()-lastEnded)));
 }
 function start() {
-  if (!handsFree || active || state!=='idle' || document.hidden) return;
-  prefix=transcript; halted=false; finalWords=prefix; speechInProgress=false; finishingTurn=false;
+  if (!handsFree || document.hidden) return;
+  if (active) { if(keepMicOpen() && !halted && state!=='speaking' && state!=='thinking') display('listening','Listening…'); return; }
+  if (state!=='idle' && !keepMicOpen()) return;
+  prefix=transcript; halted=false; finalWords=prefix; turnFinal=''; speechInProgress=false; finishingTurn=false;
   try { rec.lang=wakeOnly?'en-US':recognitionLanguage(); active=true; rec.start(); } catch { active=false; end('Couldn’t start the mic. Tap again or type.'); }
 }
 let wakeOnly=false;
@@ -345,10 +351,12 @@ function finishVoiceTurn(){
     input.value=captured;
     return;
   }
+  transcript=''; finalWords=''; turnFinal=''; finishingTurn=false;
   void send(confirmed||captured,true);
 }
 function requestRecognitionFinal(){
   if(!handsFree || halted || !transcript || finishingTurn)return;
+  if(keepMicOpen()){ clearTimeout(timer);clearTimeout(voiceGuard); return finishVoiceTurn(); }
   clearTimeout(timer);clearTimeout(voiceGuard);
   if(!active || (finalWords && transcript===finalWords))return finishVoiceTurn();
   finishingTurn=true;
@@ -374,9 +382,10 @@ if (rec) {
   rec.lang='en-US'; rec.continuous=true; rec.interimResults=true;
   rec.onspeechstart=()=>{speechInProgress=true;clearTimeout(timer);clearTimeout(voiceGuard);};
   rec.onspeechend=()=>{speechInProgress=false;waitForPause();};
-  rec.onstart=()=>{ if(handsFree && !halted && state==='idle') display('listening','Listening…'); else try { rec.abort(); } catch {} };
+  rec.onstart=()=>{ restartDelay=300; if(handsFree && !halted && (state==='idle'||keepMicOpen())) display('listening','Listening…'); else if(!keepMicOpen()) try { rec.abort(); } catch {} };
   rec.onresult=e=>{
-    if (!handsFree || halted || state!=='listening') return;
+    if (!handsFree || halted) return;
+    if (!keepMicOpen() && state!=='listening') return;
     if(wakeOnly){
       const last=e.results[e.results.length-1];
       if(!last?.isFinal)return;
@@ -390,9 +399,23 @@ if (rec) {
       const greeting=conversationLanguage()==='es'?'¿Qué tal, Enrique?':'Yeah, Enrique?';
       add(greeting,'ace');speak(greeting);return;
     }
-    const results=Array.from(e.results);
-    transcript=(prefix+' '+results.map(r=>r[0].transcript).join(' ')).trim();
-    finalWords=(prefix+' '+results.filter(r=>r.isFinal).map(r=>r[0].transcript).join(' ')).trim();
+    if(keepMicOpen()){
+      // Ignore anything heard while Ace is thinking/speaking (echo), and for a
+      // short guard after he stops. The recognizer stays open the whole time.
+      if(request || state==='thinking' || state==='speaking' || Date.now()<micReady) return;
+      let interim='';
+      for(let i=e.resultIndex;i<e.results.length;i++){
+        const r=e.results[i];
+        if(r.isFinal) turnFinal=(turnFinal+' '+r[0].transcript).trim();
+        else interim=(interim+' '+r[0].transcript).trim();
+      }
+      finalWords=turnFinal;
+      transcript=(turnFinal+' '+interim).trim();
+    } else {
+      const results=Array.from(e.results);
+      transcript=(prefix+' '+results.map(r=>r[0].transcript).join(' ')).trim();
+      finalWords=(prefix+' '+results.filter(r=>r.isFinal).map(r=>r[0].transcript).join(' ')).trim();
+    }
     if (!transcript) return;
     if (/^(?:ace[,. ]+)?(?:stop talking|stop|be quiet|shut up|hang up|goodbye|that's enough|that is enough|deja de hablar|silencio|cállate|para)[.!?]*$/i.test(finalWords)) return end();
     byId('status-text').textContent=transcript.slice(-100);
@@ -405,12 +428,20 @@ if (rec) {
   rec.onerror=e=>{
     if(halted || !handsFree || ['aborted','no-speech'].includes(e.error)) return;
     if(!storefront && !['not-allowed','service-not-allowed'].includes(e.error)){
-      active=false; display('idle','Mic hiccup — listening again…'); schedule(); return;
+      // True error/end only: onend restarts once with backoff. No per-turn restart.
+      return;
     }
     end(e.error==='not-allowed' || e.error==='service-not-allowed' ? 'Mic access denied. Allow the mic or type below.' : 'Mic unavailable. You can still type below.');
   };
   rec.onend=()=>{
     active=false; speechInProgress=false;clearTimeout(finishGuard);lastEnded=Date.now();
+    if(keepMicOpen()){
+      restartDelay=Math.min(5000,restartDelay*2);
+      if(!halted && transcript && !request && state!=='speaking') finishVoiceTurn();
+      // If engine ended while Ace thinks/speaks, wait: reset() restarts once after.
+      if(!request && state!=='speaking' && state!=='thinking') schedule();
+      return;
+    }
     if (handsFree && !halted && transcript) {
       if(finishingTurn)return finishVoiceTurn();
       display('idle',transcript.slice(-100));
@@ -499,6 +530,8 @@ function speak(text) {
 function reset(label) {
   if(!storefront && handsFree){halted=false;reviewReady=false;}
   if(state==='speaking')micReady=Date.now()+450;
+  transcript='';finalWords='';turnFinal='';
+  if(keepMicOpen() && active){ display('listening','Listening…'); return; }
   display('idle',label || (handsFree ? 'Getting the mic ready…' : 'Type or tap Live'));
   schedule();
 }
@@ -553,8 +586,8 @@ async function send(raw,voice=false) {
   const text=raw.trim().slice(0,2000);
   if (!text || request || state==='speaking') return;
   if (!storefront && !access) { end('Open Settings and enter your access code first.'); return; }
-  clearTimeout(timer);clearTimeout(voiceGuard);clearTimeout(finishGuard);transcript='';halted=true;reviewReady=false;
-  if (active) try { rec.abort(); } catch {}
+  clearTimeout(timer);clearTimeout(voiceGuard);clearTimeout(finishGuard);transcript='';finalWords='';turnFinal='';halted=true;reviewReady=false;
+  if (active && storefront) try { rec.abort(); } catch {}
   if(!storefront && byId('compose') && /^(?:(?:hey )?ace[, ]+)?(?:please )?(?:(?:send|write|compose) (?:an? )?)?email(?:$|\s+(?!is\b|was\b|means\b))/i.test(text)){
     const match=text.match(/\bemail\s+(?:to )?([\w.+-]+@[\w.-]+\.[a-z]{2,})(?:\s+([\s\S]+))?$/i);
     openMail(match?.[1]||'',match?.[2]||(!match?text:''));input.value='';return;
